@@ -1,9 +1,9 @@
-// Clockvista: Windows screen saver. /s = poori screen, /p <hwnd> = chhota namoona, /c = chunne wala safha
+// Clockvista: Windows screen saver. /s = poori screen, /p <hwnd> = chhota namoona, /c = chunne wala safha, /desktop = desktop ka nishan
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.IO; using System.IO.Compression;
 using System.Reflection; using System.Runtime.InteropServices; using System.Text; using System.Threading.Tasks; using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core; using Microsoft.Web.WebView2.WinForms;
-[assembly: AssemblyTitle("Clockvista")] [assembly: AssemblyProduct("Clockvista")] [assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyCompany("Husnexa")] [assembly: AssemblyCopyright("Copyright (c) 2026 Husnexa. MIT License.")] [assembly: AssemblyDescription("Clocks and living scenery for your screen")]
+[assembly: AssemblyTitle("Clockvista")] [assembly: AssemblyProduct("Clockvista")] [assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyCompany("M. Husnan")] [assembly: AssemblyCopyright("Copyright (c) 2026 M. Husnan. MIT License.")] [assembly: AssemblyDescription("Clocks and living scenery for your screen")]
 
 static class Program {
   public static string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Clockvista");
@@ -20,8 +20,10 @@ static class Program {
     m = m.TrimStart('/', '-');
     if (a.Length > 1 && a[a.Length - 1] == "log") Log = Path.Combine(Root, "raftaar.txt");
     try { Unpack(); } catch (Exception q) { Err(q); }
+    try { Icon.Refresh(); } catch (Exception q) { Err(q); }
     Run.Go(m, v, a);
   }
+  public static void Desk(WebView2 w) { try { Icon.Make(); w.CoreWebView2.PostWebMessageAsString("nishan"); } catch (Exception q) { Err(q); w.CoreWebView2.PostWebMessageAsString("nishanfail|" + q.Message); } }
   public static void Err(Exception q) { try { Directory.CreateDirectory(Root); File.WriteAllText(Path.Combine(Root, "ghalti.txt"), q.ToString()); } catch { } }
   // Windows chhota namoona aur safha ek sath kholta hai: files ek waqt mein ek hi nikale
   static void Unpack() {
@@ -39,6 +41,28 @@ static class Program {
       foreach (var e in z.Entries) { if (e.FullName.EndsWith("/")) continue; string f = Path.Combine(Web, e.FullName.Replace('/', '\\')); Directory.CreateDirectory(Path.GetDirectoryName(f)); e.ExtractToFile(f, true); }
     using (var r = me.GetManifestResourceStream("WebView2Loader.dll")) using (var o = File.Create(Path.Combine(Web, "WebView2Loader.dll"))) r.CopyTo(o);
     File.WriteAllText(Path.Combine(Web, "ok"), "");
+  }
+}
+
+// Desktop ka nishan. Windows .scr ko do click par seedha chala deta hai, is liye nishan program ki .exe naqal kholta hai: wo chunne wala safha dikhati hai
+static class Icon {
+  static readonly string Exe = Path.Combine(Program.Root, "Clockvista.exe");
+  [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class Link { }
+  [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")] interface ILink {
+    void GetPath(IntPtr f, int n, IntPtr d, int x); void GetIDList(out IntPtr p); void SetIDList(IntPtr p); void GetDescription(IntPtr s, int n); void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string s);
+    void GetWorkingDirectory(IntPtr s, int n); void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string s); void GetArguments(IntPtr s, int n); void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string s);
+    void GetHotkey(out short k); void SetHotkey(short k); void GetShowCmd(out int c); void SetShowCmd(int c); void GetIconLocation(IntPtr s, int n, out int i); void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string s, int i);
+    void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string s, int r); void Resolve(IntPtr h, int f); void SetPath([MarshalAs(UnmanagedType.LPWStr)] string s); }
+  static bool Mine { get { return string.Equals(Application.ExecutablePath, Exe, StringComparison.OrdinalIgnoreCase); } }
+  static void Copy() { if (!Mine) { Directory.CreateDirectory(Program.Root); File.Copy(Application.ExecutablePath, Exe, true); } }
+  // naya version aaye to naqal bhi nayi
+  public static void Refresh() {
+    if (Mine || !File.Exists(Exe)) return; FileInfo a = new FileInfo(Application.ExecutablePath), b = new FileInfo(Exe);
+    if (a.Length != b.Length || a.LastWriteTimeUtc != b.LastWriteTimeUtc) try { Copy(); } catch (IOException) { } // khuli hui hai: agli dafa
+  }
+  public static void Make() {
+    Copy(); var l = (ILink)new Link(); l.SetPath(Exe); l.SetWorkingDirectory(Program.Root); l.SetIconLocation(Exe, 0); l.SetDescription("Choose your Clockvista designs");
+    ((System.Runtime.InteropServices.ComTypes.IPersistFile)l).Save(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Clockvista.lnk"), true);
   }
 }
 
@@ -61,6 +85,7 @@ static class Run {
     if (m == "s") {
       string h = v != null && v.StartsWith("#") ? v : null;
       Watch(() => Array.ConvertAll(Screen.AllScreens, x => x.Bounds), (b, n) => new Shell(b, h, n)); return; }
+    if (m == "desktop") { Icon.Make(); return; }
     Application.Run(new Setup());
   }
   // har screen par apni khirki; chalte mein screen lage, nikle ya ghoome to dobara
@@ -96,6 +121,9 @@ class Shell : Form {
   [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
   struct RECT { public int L, T, R, B; }
+  struct LASTINPUT { public uint Size, Tick; }
+  [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUT l);
+  uint lastInput;
   readonly WebView2 web = new WebView2(); readonly Timer watch = new Timer { Interval = 40 }, power = new Timer { Interval = 30000 };
   readonly IntPtr host; readonly string force; readonly Rectangle area; bool failed; readonly bool test; static Shell lead; int again; string now; Point at; DateTime born; readonly bool[] stuck = new bool[256];
   readonly int count = 1;
@@ -132,11 +160,12 @@ class Shell : Form {
   // battery par, ya jab PC masroof ho (video ban rahi ho): halki ghari. Sab screens ek hi jawab baantti hain
   [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
   static bool busy; static DateTime asked; static long i0, t0;
+  static readonly string[] heavy = { "ffmpeg", "HandBrakeCLI", "HandBrake.Worker", "chrome-headless-shell" };
   static bool Busy() {
     if ((DateTime.Now - asked).TotalSeconds < 25) return busy; asked = DateTime.Now;
     long i, k, u; double load = 0; if (GetSystemTimes(out i, out k, out u)) { if (t0 != 0 && k + u > t0) load = 1 - (double)(i - i0) / (k + u - t0); i0 = i; t0 = k + u; }
     bool b = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline || load > (busy ? .4 : .6);
-    if (!b) foreach (var n in new[] { "ffmpeg", "HandBrakeCLI", "HandBrake.Worker", "chrome-headless-shell" }) { var p = Process.GetProcessesByName(n); foreach (var q in p) q.Dispose(); if (p.Length > 0) { b = true; break; } }
+    if (!b) foreach (var q in Process.GetProcesses()) { if (Array.IndexOf(heavy, q.ProcessName) >= 0) b = true; q.Dispose(); }
     return busy = b;
   }
   void Pick() {
@@ -161,7 +190,9 @@ class Shell : Form {
     if (lead == null) lead = this; int w = lead == this ? 40 : 1000; if (watch.Interval != w) watch.Interval = w;
     if (failed && now != (now = DateTime.Now.ToString("t"))) Invalidate(); if (!TopMost) TopMost = true; if (Bounds != area) Bounds = area;
     if (lead != this) return;
-    var p = Cursor.Position; int key = 0; bool young = (DateTime.Now - born).TotalMilliseconds < 1000;
+    // kisi ne haath na lagaya ho to 255 button dekhne ki zaroorat nahi
+    bool young = (DateTime.Now - born).TotalMilliseconds < 1100; var li = new LASTINPUT { Size = 8 }; if (GetLastInputInfo(ref li) && !young && li.Tick == lastInput) return; lastInput = young ? 0 : li.Tick;
+    var p = Cursor.Position; int key = 0;
     // jo button shuru se daba nazar aaye usay tab tak na gino jab tak chhoota na ho
     for (int k = 1; k < 255; k++) { int g = GetAsyncKeyState(k); bool down = (g & 0x8000) != 0; if (young) { stuck[k] = down; continue; } if (stuck[k]) { if (!down) stuck[k] = false; continue; } if (down || (g & 1) != 0) key = k; }
     if (young) { at = p; return; }
@@ -181,7 +212,7 @@ class Setup : Form {
   public Setup() {
     Text = "Clockvista"; BackColor = Color.FromArgb(23, 25, 27); AutoScaleMode = AutoScaleMode.Dpi; StartPosition = FormStartPosition.Manual;
     var w = Screen.FromPoint(Cursor.Position).WorkingArea; ClientSize = new Size(Math.Min(1900, w.Width * 8 / 10), Math.Min(1250, w.Height * 85 / 100)); MinimumSize = new Size(620, 520); Location = new Point(w.X + (w.Width - Width) / 2, w.Y + (w.Height - Height) / 2);
-    try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+    try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
     web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = BackColor; Controls.Add(web);
   }
   protected override async void OnLoad(EventArgs e) {
@@ -190,7 +221,7 @@ class Setup : Form {
       await Run.Start(web);
       await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.SAVED=" + Run.Read()[2]);
       web.CoreWebView2.WebMessageReceived += (o, x) => { var p = x.TryGetWebMessageAsString().Split(new[] { '|' }, 4);
-        try { if (p[0] == "save") { Run.Save(p[1], p[2], p[3]); web.CoreWebView2.PostWebMessageAsString("saved"); } else if (p[0] == "dekho") Process.Start(new ProcessStartInfo(Application.ExecutablePath, "/s \"" + p[1] + "\"") { UseShellExecute = false }); }
+        try { if (p[0] == "save") { Run.Save(p[1], p[2], p[3]); web.CoreWebView2.PostWebMessageAsString("saved"); } else if (p[0] == "nishan") { Program.Desk(web); } else if (p[0] == "dekho") Process.Start(new ProcessStartInfo(Application.ExecutablePath, "/s \"" + p[1] + "\"") { UseShellExecute = false }); }
         catch (Exception q) { Program.Err(q); web.CoreWebView2.PostWebMessageAsString("fail|" + q.Message); } };
       web.CoreWebView2.Navigate(Run.Url("index.html", ""));
     } catch (WebView2RuntimeNotFoundException) {

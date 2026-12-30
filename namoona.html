@@ -400,11 +400,11 @@ const QV='attribute vec2 P;void main(){gl_Position=vec4(P,0,1);}';
 function prog(v,f){if(!GLOK)return null;const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(p));return p}
 const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 const N=140000,ids=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ids);gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from({length:N},(_,i)=>i),gl.STATIC_DRAW);
-const cache={};
+const cache={},jagah={};
 function shade(key,v,f,pts,t){
   const p=cache[key]??=prog(v,f),W=gl.canvas.width,H=gl.canvas.height;
-  gl.viewport(0,0,W,H);gl.useProgram(p);gl.uniform2f(gl.getUniformLocation(p,'R'),W,H);gl.uniform1f(gl.getUniformLocation(p,'T'),t);
-  gl.bindBuffer(gl.ARRAY_BUFFER,pts?ids:quad);const a=gl.getAttribLocation(p,pts?'I':'P');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,pts?1:2,gl.FLOAT,false,0,0);
+  gl.viewport(0,0,W,H);gl.useProgram(p);const L=jagah[key]??=[gl.getUniformLocation(p,'R'),gl.getUniformLocation(p,'T'),gl.getAttribLocation(p,pts?'I':'P')],a=L[2];gl.uniform2f(L[0],W,H);gl.uniform1f(L[1],t);
+  gl.bindBuffer(gl.ARRAY_BUFFER,pts?ids:quad);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,pts?1:2,gl.FLOAT,false,0,0);
   if(pts){gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.POINTS,0,pts)}
   else{gl.disable(gl.BLEND);gl.drawArrays(gl.TRIANGLES,0,3)}
 }
@@ -884,15 +884,15 @@ void main(){
 /* aasmani laltenein */
 const LALTEN=HEAD+`
 vec3 sc(vec2 u){vec3 c=mix(vec3(.10,.09,.22),vec3(.008,.012,.045),smoothstep(-.15,.45,u.y));c+=vec3(.30,.12,.10)*exp(-abs(u.y+.14)*8.)*.55;
-  vec2 g=u*75.,id=floor(g),r=h22(id);c+=smoothstep(.11,0.,length(fract(g)-.2-.6*r))*step(.90,h2(id+3.))*.6;
-  for(int i=0;i<6;i++){float f=float(i),s=12.5-f*1.95;vec2 q=vec2(u.x+.018*sin(T*.22+f*2.+u.y*2.),u.y-T*(.007+.0034*f))*s+f*7.3;vec2 id=floor(q),r=h22(id+f*31.);if(h2(id+f*5.+1.)<.50-f*.035){
-    vec2 p=(fract(q)-.5-(r-.5)*vec2(.42,.30));float b=.10*sin(T*.5+r.x*30.);p=mat2(cos(b),sin(b),-sin(b),cos(b))*p;float wd=.115+.045*smoothstep(-.16,.12,p.y)-.09*smoothstep(.09,.19,p.y);
+  vec2 g=u*75.,id=floor(g);if(h2(id+3.)>=.90)c+=smoothstep(.11,0.,length(fract(g)-.2-.6*h22(id)))*.6;
+  for(int i=0;i<6;i++){float f=float(i),s=12.5-f*1.95;vec2 q=vec2(u.x+.018*sin(T*.22+f*2.+u.y*2.),u.y-T*(.007+.0034*f))*s+f*7.3;vec2 id=floor(q);if(h2(id+f*5.+1.)<.50-f*.035){
+    vec2 r=h22(id+f*31.),p=(fract(q)-.5-(r-.5)*vec2(.42,.30));if(dot(p,p)>=.25)continue;float b=.10*sin(T*.5+r.x*30.);p=mat2(cos(b),sin(b),-sin(b),cos(b))*p;float wd=.115+.045*smoothstep(-.16,.12,p.y)-.09*smoothstep(.09,.19,p.y);
     float m=smoothstep(.012,-.012,abs(p.x)-wd)*smoothstep(-.165,-.150,p.y)*smoothstep(.185,.165,p.y);float fl=.86+.14*sin(T*3.1+r.y*50.)*sin(T*1.7+r.x*20.),dm=.30+.70*f/5.;
-    vec3 lc=mix(vec3(1.,.80,.38),vec3(.95,.30,.08),smoothstep(-.15,.17,p.y));lc*=1.1-.35*pow(abs(p.x)/wd,2.)-.16*smoothstep(.012,.0,abs(abs(p.x)-wd*.48));lc+=vec3(1.,.85,.5)*exp(-dot(p-vec2(0,-.13),p-vec2(0,-.13))*220.);
-    c=mix(c,lc*fl*(.55+.65*dm),m);float gl=length(p);c+=vec3(1.,.42,.12)*(.0085/(gl*gl+.035))*smoothstep(.5,.2,gl)*fl*dm*(1.-m);}}return c;}
+    if(m>0.){vec3 lc=mix(vec3(1.,.80,.38),vec3(.95,.30,.08),smoothstep(-.15,.17,p.y));lc*=1.1-.35*pow(abs(p.x)/wd,2.)-.16*smoothstep(.012,.0,abs(abs(p.x)-wd*.48));lc+=vec3(1.,.85,.5)*exp(-dot(p-vec2(0,-.13),p-vec2(0,-.13))*220.);
+    c=mix(c,lc*fl*(.55+.65*dm),m);}float gl=length(p);c+=vec3(1.,.42,.12)*(.0085/(gl*gl+.035))*smoothstep(.5,.2,gl)*fl*dm*(1.-m);}}return c;}
 void main(){vec2 u=(gl_FragCoord.xy-.5*R)/R.y;float hz=-.23;vec3 c;
   if(u.y<hz){float d=hz-u.y;vec2 v=vec2(u.x+(ns(vec2(u.x*9.,d*90.-T*.7))-.5)*(.015+d*.16),hz+d*1.05+(ns(vec2(u.x*6.,d*55.+T*.5))-.5)*(.01+.14*d));c=sc(v)*(.62-.5*d)+vec3(.004,.008,.02);}else c=sc(u);
-  float h=hz+.004+.085*fbm(vec2(u.x*2.3+3.,2.))*smoothstep(.0,.9,abs(u.x)+.25);float ab=abs(u.y-hz);c=mix(c,vec3(.010,.010,.028),smoothstep(.002,-.002,ab-(h-hz))*(u.y<hz?.8:1.));
+  float ab=abs(u.y-hz);if(ab<.092){float h=hz+.004+.085*fbm(vec2(u.x*2.3+3.,2.))*smoothstep(.0,.9,abs(u.x)+.25);c=mix(c,vec3(.010,.010,.028),smoothstep(.002,-.002,ab-(h-hz))*(u.y<hz?.8:1.));}
   c*=1.-.3*vg(u);c=1.-exp(-c*1.6);gl_FragColor=vec4(c,1);}`;
 /* koi machhliyan */
 const KOI=HEAD+`
@@ -995,25 +995,26 @@ const S=[
  {n:'Sky lanterns',el:'#gl',f:t=>shade('v3',QV,LALTEN,0,t+30),q:0.45,c:1},
  {n:'Koi pond',el:'#gl',f:t=>shade('v4',QV,KOI,0,t+40),q:0.5,c:1},
  {n:'Sand garden',el:'#gl',f:retBagh,q:.75,c:1}];
-let cur=0,last=0,slow=0,fps=60;
+let cur=0,last=0,slow=0,fps=60,soya=false,lt=0,lr=0;
 const nav=$('#nav');
 S.forEach((s,i)=>{const b=document.createElement('button');b.textContent=`${i+1}. ${s.n}`;b.onclick=()=>show(i);nav.append(b)});
 const fb=document.createElement('button');fb.textContent='Full screen (F)';fb.onclick=full;nav.append(fb);const sb=document.createElement('button'),ss=v=>{SEC=v;sb.textContent='Seconds: '+(v?'on':'off')+' (S)';sb.setAttribute('aria-pressed',v);sb.classList.toggle('sec',v)};sb.onclick=()=>{ss(!SEC);tick();sb.blur()};ss(SEC);nav.append(sb);
 const sel=(t,o,v,f)=>{const e=document.createElement('select');e.title=t;e.setAttribute('aria-label',t);for(const[k,n]of o)e.add(new Option(t+': '+n,k,k===v,k===v));e.onchange=()=>{f(e.value);tick();e.blur()};nav.append(e)};
 const LO=Object.entries(LN).map(([k,v])=>[k,v[0]]);sel('Clock on scenery',Object.entries(GS),GH_,v=>GH_=v);sel('Language',LO,LG,v=>LG=v);sel('Second language',[['','none'],...LO],LG2,v=>LG2=v);sel('Second city',CT.filter(c=>c[0]!==HERE),Z2,v=>Z2=v);
 function full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
-function size(){const s=S[cur],d=devicePixelRatio,N=Math.max(1,+hp('n')||1),cap=Math.min(1,Math.sqrt(Math.max(2.1e6,4.2e6/N)/(innerWidth*innerHeight*d*d)));ok_='';SK='';for(const c of[c2,ov,gl.canvas]){const q=(c===ov||c===c2&&s.b?1:(s.q||1)*(s.c||c===gl.canvas?cap:1))*d;c.width=Math.round(innerWidth*q);c.height=Math.round(innerHeight*q)}}
+function size(){const s=S[cur],d=devicePixelRatio,N=Math.max(1,+hp('n')||1),cap=Math.min(1,Math.sqrt(Math.max(2.1e6,4.2e6/N)/(innerWidth*innerHeight*d*d)));ok_='';SK='';for(const c of[c2,ov,gl.canvas]){const q=(c===ov||c===c2&&s.b?1:(s.q||1)*(s.c||c===gl.canvas?cap:1))*d;c.width=Math.round(innerWidth*q);c.height=Math.round(innerHeight*q)}if(soya)kick()}
 function show(i){cur=(i+S.length)%S.length;if(!GLOK&&(S[cur].el==='#gl'||S[cur].b))cur=0;SK='';S.forEach((s,k)=>{nav.children[k].classList.toggle('on',k===cur)});['#c2','#gl'].forEach(e=>$(e).style.display='none');
   const s=S[cur];$(s.el).style.display='block';if(s.b)$('#gl').style.display='block';slow=0;size();for(const k in TS)delete TS[k]}
-let TK='';function tick(){const d=new Date(),id=Math.floor(d/(SEC?1e3:6e4))+alt()+SEC+H24+Z2;if(id===TK)return;TK=id;CL=alt();$('#corner b').innerHTML=hr(d)+':'+p2(d.getMinutes())+(SEC?`<small>${sc(d)}</small>`:'');$('#corner i').textContent=tareekh(d);$('#corner i').dir=RTL[CL]?'rtl':'ltr';$('#corner').classList.toggle('nq',UT&&(CL==='ur'||CL==='pa'));
+let TK='';function tick(){const d=new Date(),id=Math.floor(d/(SEC?1e3:6e4))+[alt(),SEC,H24,Z2,LG].join();if(id===TK)return;TK=id;if(soya)kick();CL=alt();$('#corner b').innerHTML=hr(d)+':'+p2(d.getMinutes())+(SEC?`<small>${sc(d)}</small>`:'');$('#corner i').textContent=tareekh(d);$('#corner i').dir=RTL[CL]?'rtl':'ltr';$('#corner').classList.toggle('nq',UT&&(CL==='ur'||CL==='pa'));
   const k=d.getMinutes();$('#corner').style.transform=`translate(${-(k%5)*5}px,${-(k%3)*6}px)`}
 /* bojh kam: har design sirf utni dafa banta hai jitni zaroorat ho */
-const DHEEMI=[42,44,8,21,22,27,33,34,35,37],THEHRI=[38,39,40,41,0,2,3,7,17,20,23,24],per=()=>{if(SHOT)return 16;const s=S[cur];if(s.el==='#gl'||s.b)return cur===47?200:cur===42?100:cur===27?66:DHEEMI.includes(cur)?50:40;if(performance.now()-BT<120)return 33;return THEHRI.includes(cur)?125:s.f===board||s.f===dualBoard||s.f===world||s.f===nixie||s.f===neon?100:s.f===drift||s.f===harmo?33:50};
+const DHEEMI=[42,44,45,8,21,22,27,33,34,35,37],THEHRI=[38,39,40,41,0,2,3,7,17,20,23,24],per=()=>{if(SHOT)return 16;const s=S[cur];if(s.el==='#gl'||s.b)return cur===47?200:cur===42?100:cur===27?66:DHEEMI.includes(cur)?50:40;if(performance.now()-BT<120)return 33;return THEHRI.includes(cur)?125:s.f===board||s.f===dualBoard||s.f===world||s.f===nixie||s.f===neon?100:s.f===drift||s.f===harmo?33:50};
 /* HZ = screen ka apna waqfa; thehri ghari sirf second/minute badalne par dobara banti hai */
 let HZ=1000/60,hzn=0,hz=[],SK='';function naap(ms){hz.push(ms);if(++hzn<14)requestAnimationFrame(naap);else{const g=hz.slice(1).map((v,i)=>v-hz[i]).sort((a,b)=>a-b);HZ=Math.min(50,Math.max(3,g[2]))}}requestAnimationFrame(naap);
-function loop(ms){const P=per();setTimeout(()=>requestAnimationFrame(loop),Math.max(0,P-7));const dt=ms-last;last=ms;fps+=(1000/dt-fps)*.1;
+function kick(){soya=false;clearTimeout(lt);cancelAnimationFrame(lr);lr=requestAnimationFrame(loop)}
+function loop(ms){const P=per();lt=setTimeout(()=>{lr=requestAnimationFrame(loop)},Math.max(0,P-7));const dt=ms-last;last=ms;fps+=(1000/dt-fps)*.1;
   const s=S[cur];if(s.f){CL=alt();
-    if(THEHRI.includes(cur)&&!SHOT){const n=Date.now(),k=[cur,Math.floor(n/(SEC?1e3:6e4)),CL,LG,H24,SEC,Z2].join();if(k===SK&&performance.now()-BT>150&&n%1000>150)return;SK=k}
+    if(THEHRI.includes(cur)&&!SHOT){const n=Date.now(),k=[cur,Math.floor(n/(SEC?1e3:6e4)),CL,LG,H24,SEC,Z2].join();if(k===SK&&performance.now()-BT>150){soya=true;clearTimeout(lt);return}SK=k}
     s.f(ms/1000);oghari();
     const E=Math.ceil(P/HZ+.5)*HZ;if(!document.hidden&&dt>E*1.3&&dt<400){if(++slow>25&&!SHOT&&s.q>.25&&s.el==='#gl'){s.q*=.85;slow=0;size()}}else slow=Math.max(0,slow-.5)}}
 let idle;const wake=()=>{document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>document.body.classList.add('idle'),3500)};
@@ -1028,7 +1029,8 @@ function conf(first){LG=hp('l')||AL;LG2=hp('l2')??'';Z2=Z0(hp('z'));H24=(hp('t')
   const m=+hp('m');const st=m&&rot.length>1&&hp('r')?rot[0]:n;if(first)START=st+1;else if(st!==cur)show(st);
   if(m&&rot.length>1){ri=Math.max(0,rot.indexOf(st));rt=setInterval(()=>go(rot[ri=(ri+1)%rot.length]),m*6e4)}}
 if(APP){document.body.classList.add('app');conf(1);addEventListener('hashchange',()=>conf(0));if(hp('log'))setInterval(()=>window.chrome?.webview?.postMessage('fps|'+(cur+1)+'|'+Math.round(fps)+'|'+(S[cur].q||1).toFixed(2)+'|'+innerWidth*devicePixelRatio+'|'+Date.now()),500)}
-setInterval(tick,200);tick();show((START||parseInt(location.hash.slice(1))||1)-1);if(location.hash.includes('shot')){nav.style.display='none';S.forEach(s=>s.q=1);size()}wake();requestAnimationFrame(loop);
+/* tick theek second (ya minute) badalne par */
+function agla(){tick();const n=Date.now();setTimeout(agla,SEC||LG2?1004-n%1000:Math.min(5000,60004-n%6e4))}agla();show((START||parseInt(location.hash.slice(1))||1)-1);if(location.hash.includes('shot')){nav.style.display='none';S.forEach(s=>s.q=1);size()}wake();kick();
 </script>
 </body>
 </html>
