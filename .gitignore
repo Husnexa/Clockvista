@@ -1,0 +1,13 @@
+# built files (the .scr goes to Releases)
+*.scr
+saver/web.zip
+saver/web/ghari.html
+saver/web/THIRD-PARTY-NOTICES.txt
+saver/lib/
+# local only
+purana.txt
+laga.ps1
+saver/jaanch.ps1
+tasveerein/
+.claude/
+.unslop-anything/
