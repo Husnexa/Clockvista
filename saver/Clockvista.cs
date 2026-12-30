@@ -2,7 +2,7 @@
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.IO; using System.IO.Compression;
 using System.Reflection; using System.Runtime.InteropServices; using System.Text; using System.Threading.Tasks; using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core; using Microsoft.Web.WebView2.WinForms;
-[assembly: AssemblyTitle("Clockvista")] [assembly: AssemblyProduct("Clockvista")] [assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyTitle("Clockvista")] [assembly: AssemblyProduct("Clockvista")] [assembly: AssemblyVersion("1.0.2.0")]
 [assembly: AssemblyCompany("M. Husnan")] [assembly: AssemblyCopyright("Copyright (c) 2026 M. Husnan. MIT License.")] [assembly: AssemblyDescription("Clocks and living scenery for your screen")]
 
 static class Program {
@@ -54,15 +54,23 @@ static class Icon {
     void GetHotkey(out short k); void SetHotkey(short k); void GetShowCmd(out int c); void SetShowCmd(int c); void GetIconLocation(IntPtr s, int n, out int i); void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string s, int i);
     void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string s, int r); void Resolve(IntPtr h, int f); void SetPath([MarshalAs(UnmanagedType.LPWStr)] string s); }
   static bool Mine { get { return string.Equals(Application.ExecutablePath, Exe, StringComparison.OrdinalIgnoreCase); } }
-  static void Copy() { if (!Mine) { Directory.CreateDirectory(Program.Root); File.Copy(Application.ExecutablePath, Exe, true); } }
+  static readonly string Lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Clockvista.lnk");
+  public static bool There { get { return File.Exists(Exe) && File.Exists(Lnk); } }
+  // purana program naye ki jagah na le
+  static bool Newer() { try { return AssemblyName.GetAssemblyName(Exe).Version > Assembly.GetExecutingAssembly().GetName().Version; } catch { return false; } }
+  // naqal khuli hui ho to jo mojood hai wahi rehne do
+  static void Copy() {
+    if (Mine || Newer()) return; Directory.CreateDirectory(Program.Root);
+    try { File.Copy(Application.ExecutablePath, Exe, true); } catch (Exception q) { if (!File.Exists(Exe) || !(q is IOException || q is UnauthorizedAccessException)) throw; }
+  }
   // naya version aaye to naqal bhi nayi
   public static void Refresh() {
     if (Mine || !File.Exists(Exe)) return; FileInfo a = new FileInfo(Application.ExecutablePath), b = new FileInfo(Exe);
-    if (a.Length != b.Length || a.LastWriteTimeUtc != b.LastWriteTimeUtc) try { Copy(); } catch (IOException) { } // khuli hui hai: agli dafa
+    if (a.Length != b.Length || a.LastWriteTimeUtc != b.LastWriteTimeUtc) Copy();
   }
   public static void Make() {
-    Copy(); var l = (ILink)new Link(); l.SetPath(Exe); l.SetWorkingDirectory(Program.Root); l.SetIconLocation(Exe, 0); l.SetDescription("Choose your Clockvista designs");
-    ((System.Runtime.InteropServices.ComTypes.IPersistFile)l).Save(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Clockvista.lnk"), true);
+    if (!Path.IsPathRooted(Lnk)) throw new DirectoryNotFoundException("Windows did not give a Desktop folder."); Copy(); var l = (ILink)new Link(); l.SetPath(Exe); l.SetWorkingDirectory(Program.Root); l.SetIconLocation(Exe, 0); l.SetDescription("Choose your Clockvista designs");
+    ((System.Runtime.InteropServices.ComTypes.IPersistFile)l).Save(Lnk, true);
   }
 }
 
@@ -85,7 +93,7 @@ static class Run {
     if (m == "s") {
       string h = v != null && v.StartsWith("#") ? v : null;
       Watch(() => Array.ConvertAll(Screen.AllScreens, x => x.Bounds), (b, n) => new Shell(b, h, n)); return; }
-    if (m == "desktop") { Icon.Make(); return; }
+    if (m == "desktop") { try { Icon.Make(); } catch (Exception q) { Program.Err(q); MessageBox.Show("Could not add the icon: " + q.Message, "Clockvista"); } return; }
     Application.Run(new Setup());
   }
   // har screen par apni khirki; chalte mein screen lage, nikle ya ghoome to dobara
@@ -165,7 +173,7 @@ class Shell : Form {
     if ((DateTime.Now - asked).TotalSeconds < 25) return busy; asked = DateTime.Now;
     long i, k, u; double load = 0; if (GetSystemTimes(out i, out k, out u)) { if (t0 != 0 && k + u > t0) load = 1 - (double)(i - i0) / (k + u - t0); i0 = i; t0 = k + u; }
     bool b = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline || load > (busy ? .4 : .6);
-    if (!b) foreach (var q in Process.GetProcesses()) { if (Array.IndexOf(heavy, q.ProcessName) >= 0) b = true; q.Dispose(); }
+    if (!b) foreach (var q in Process.GetProcesses()) { if (Array.Exists(heavy, n => string.Equals(n, q.ProcessName, StringComparison.OrdinalIgnoreCase))) b = true; q.Dispose(); }
     return busy = b;
   }
   void Pick() {
@@ -219,7 +227,7 @@ class Setup : Form {
     base.OnLoad(e);
     try {
       await Run.Start(web);
-      await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.SAVED=" + Run.Read()[2]);
+      await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.SAVED=" + Run.Read()[2] + ";window.NISHAN=" + (global::Icon.There ? "true" : "false"));
       web.CoreWebView2.WebMessageReceived += (o, x) => { var p = x.TryGetWebMessageAsString().Split(new[] { '|' }, 4);
         try { if (p[0] == "save") { Run.Save(p[1], p[2], p[3]); web.CoreWebView2.PostWebMessageAsString("saved"); } else if (p[0] == "nishan") { Program.Desk(web); } else if (p[0] == "dekho") Process.Start(new ProcessStartInfo(Application.ExecutablePath, "/s \"" + p[1] + "\"") { UseShellExecute = false }); }
         catch (Exception q) { Program.Err(q); web.CoreWebView2.PostWebMessageAsString("fail|" + q.Message); } };
