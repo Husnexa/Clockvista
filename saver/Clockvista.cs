@@ -2,7 +2,7 @@
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.IO; using System.IO.Compression;
 using System.Reflection; using System.Runtime.InteropServices; using System.Text; using System.Threading.Tasks; using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core; using Microsoft.Web.WebView2.WinForms;
-[assembly: AssemblyTitle("Clockvista")] [assembly: AssemblyProduct("Clockvista")] [assembly: AssemblyVersion("1.0.2.0")]
+[assembly: AssemblyTitle("Clockvista")] [assembly: AssemblyProduct("Clockvista")] [assembly: AssemblyVersion("1.1.0.0")]
 [assembly: AssemblyCompany("M. Husnan")] [assembly: AssemblyCopyright("Copyright (c) 2026 M. Husnan. MIT License.")] [assembly: AssemblyDescription("Clocks and living scenery for your screen")]
 
 static class Program {
@@ -74,25 +74,39 @@ static class Icon {
   }
 }
 
+// Har monitor ki apni pehchan (model aur jagah se), taake nikaal kar dobara lagane par bhi wahi design aaye
+static class Mon {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct DEV { public int Size; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Text; public int Flags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Id; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Key; }
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplayDevices(string dev, uint i, ref DEV d, uint f);
+  static string Id(Screen s) {
+    string k = s.DeviceName; for (uint i = 0; i < 16; i++) { var d = new DEV { Size = Marshal.SizeOf(typeof(DEV)) }; if (!EnumDisplayDevices(s.DeviceName, i, ref d, 1)) break; if ((d.Flags & 1) != 0 && !string.IsNullOrEmpty(d.Id)) { k = d.Id; break; } }
+    uint h = 2166136261; foreach (char c in k.ToUpperInvariant()) h = unchecked((h ^ c) * 16777619); return "m" + h.ToString("x8");
+  }
+  public static string At(Rectangle r) { foreach (var s in Screen.AllScreens) if (s.Bounds == r) return Id(s); return ""; }
+  public static string Json() { return "[" + string.Join(",", Array.ConvertAll(Screen.AllScreens, s => "{\"id\":\"" + Id(s) + "\",\"x\":" + s.Bounds.X + ",\"y\":" + s.Bounds.Y + ",\"w\":" + s.Bounds.Width + ",\"h\":" + s.Bounds.Height + ",\"main\":" + (s.Primary ? "true" : "false") + "}")) + "]"; }
+  // "m1=#5-app&...;m2=#9-app&..." mein se is screen ka design
+  public static string Pick(string all, string id) { if (all != null && id != "") foreach (var q in all.Split(';')) if (q.StartsWith(id + "=#")) return q.Substring(id.Length + 1); return null; }
+}
+
 static class Run {
   static string Cfg { get {
     string c = Path.Combine(Program.Root, "chunao.txt"), old = Path.Combine(Path.GetDirectoryName(Program.Root), "ApniGhari", "chunao.txt"); // purane naam ki pasand
     if (!File.Exists(c) && File.Exists(old)) try { Directory.CreateDirectory(Program.Root); File.Copy(old, c); } catch { }
     return c; } }
-  // 1: hash, 2: halki ghari 0/1, 3: safhe ki JSON
+  // 1: hash, 2: halki ghari 0/1, 3: safhe ki JSON, 4: har screen ka apna design (ho to)
   public static string[] Read() { try { var l = File.ReadAllLines(Cfg, Encoding.UTF8); if (l.Length >= 3 && l[0].StartsWith("#")) return l; } catch { } return new[] { "#1-app", "1", "null" }; }
-  public static void Save(string h, string light, string json) { Directory.CreateDirectory(Program.Root); string t = Cfg + ".tmp"; File.WriteAllLines(t, new[] { h, light, json }, Encoding.UTF8); if (File.Exists(Cfg)) File.Replace(t, Cfg, null); else File.Move(t, Cfg); }
+  public static void Save(string h, string light, string per, string json) { Directory.CreateDirectory(Program.Root); string t = Cfg + ".tmp"; File.WriteAllLines(t, new[] { h, light, json, per }, Encoding.UTF8); if (File.Exists(Cfg)) File.Replace(t, Cfg, null); else File.Move(t, Cfg); }
   public static void Go(string m, string v, string[] a) {
     if (m == "p") { long h; if (long.TryParse(v, out h) && h != 0) Application.Run(new Shell(new IntPtr(h))); return; }
     if (m == "t") { Program.Log = Path.Combine(Program.Root, "raftaar.txt"); // jaanch: screen se bahar; "/t #hash 1920x1080,1080x1920" = kai screens
       // "A,B;A;A,B,C" = har 5 second baad screens ka naya set, jaise monitor lage ya nikle
       if (a.Length > 2) {
         var sets = Array.ConvertAll(a[2].Split(';'), q => { int at = 0; return Array.ConvertAll(q.Split(','), k => { var d = k.Split('x'); var b = new Rectangle(at, 0, int.Parse(d[0]), int.Parse(d[1])); at += b.Width + 20; return b; }); });
-        var from = DateTime.Now; Watch(() => sets[Math.Min(sets.Length - 1, (int)((DateTime.Now - from).TotalSeconds / 5))], (b, n) => new Shell(v, b, n)); return; }
+        var from = DateTime.Now; int made = 0; Watch(() => sets[Math.Min(sets.Length - 1, (int)((DateTime.Now - from).TotalSeconds / 5))], (b, n) => new Shell(v, b, n, a.Length > 3 ? Mon.Pick(a[3], "t" + ++made) : null)); return; }
       var pb = Screen.PrimaryScreen.Bounds; Application.Run(new Shell(v, new Rectangle(0, 0, pb.Width, pb.Height), 1)); return; }
     if (m == "s") {
       string h = v != null && v.StartsWith("#") ? v : null;
-      Watch(() => Array.ConvertAll(Screen.AllScreens, x => x.Bounds), (b, n) => new Shell(b, h, n)); return; }
+      Watch(() => Array.ConvertAll(Screen.AllScreens, x => x.Bounds), (b, n) => new Shell(b, h == null ? null : Mon.Pick(a.Length > 2 ? a[2] : null, Mon.At(b)) ?? h, n)); return; }
     if (m == "desktop") { try { Icon.Make(); } catch (Exception q) { Program.Err(q); MessageBox.Show("Could not add the icon: " + q.Message, "Clockvista"); } return; }
     Application.Run(new Setup());
   }
@@ -134,9 +148,9 @@ class Shell : Form {
   uint lastInput;
   readonly WebView2 web = new WebView2(); readonly Timer watch = new Timer { Interval = 40 }, power = new Timer { Interval = 30000 };
   readonly IntPtr host; readonly string force; readonly Rectangle area; bool failed; readonly bool test; static Shell lead; int again; string now; Point at; DateTime born; readonly bool[] stuck = new bool[256];
-  readonly int count = 1;
-  public Shell(Rectangle r, string hash, int n) { count = n; area = r; force = hash; Init(); TopMost = true; }
-  public Shell(string t, Rectangle r, int n) { test = true; count = n; force = t; r.X += Screen.PrimaryScreen.Bounds.Right + 4000; area = r; Init(); }
+  readonly int count = 1; string mon = "";
+  public Shell(Rectangle r, string hash, int n) { count = n; area = r; force = hash; mon = Mon.At(r); Init(); TopMost = true; }
+  public Shell(string t, Rectangle r, int n, string own = null) { test = true; count = n; force = own ?? t; r.X += Screen.PrimaryScreen.Bounds.Right + 4000; area = r; Init(); }
   protected override bool ShowWithoutActivation { get { return test; } }
   public Shell(IntPtr h) { host = h; Init(); }
   void Init() {
@@ -177,7 +191,7 @@ class Shell : Form {
     return busy = b;
   }
   void Pick() {
-    if (failed || IsDisposed || web.CoreWebView2 == null) return; var c = Run.Read(); string h = force ?? c[0];
+    if (failed || IsDisposed || web.CoreWebView2 == null) return; var c = Run.Read(); string h = force ?? Mon.Pick(c.Length > 3 ? c[3] : null, mon) ?? c[0];
     if (force == null && host == IntPtr.Zero && c[1] == "1" && Busy()) { int j = h.IndexOf("&list="); if (j > 0) h = h.Substring(0, j); int i = h.IndexOf("-app"); h = "#1" + (i > 0 ? h.Substring(i) : "-app"); }
     if (count > 1) h += "&n=" + count; if (h == now) return; now = h; web.CoreWebView2.Navigate(Run.Url("ghari.html", h));
   }
@@ -223,13 +237,15 @@ class Setup : Form {
     try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
     web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = BackColor; Controls.Add(web);
   }
+  // screen lage ya nikle to safhe ko batao
+  protected override void WndProc(ref Message m) { base.WndProc(ref m); if (m.Msg == 0x7E && web.CoreWebView2 != null) try { web.CoreWebView2.PostWebMessageAsString("screens|" + Mon.Json()); } catch (Exception q) { Program.Err(q); } }
   protected override async void OnLoad(EventArgs e) {
     base.OnLoad(e);
     try {
       await Run.Start(web);
-      await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.SAVED=" + Run.Read()[2] + ";window.NISHAN=" + (global::Icon.There ? "true" : "false"));
-      web.CoreWebView2.WebMessageReceived += (o, x) => { var p = x.TryGetWebMessageAsString().Split(new[] { '|' }, 4);
-        try { if (p[0] == "save") { Run.Save(p[1], p[2], p[3]); web.CoreWebView2.PostWebMessageAsString("saved"); } else if (p[0] == "nishan") { Program.Desk(web); } else if (p[0] == "dekho") Process.Start(new ProcessStartInfo(Application.ExecutablePath, "/s \"" + p[1] + "\"") { UseShellExecute = false }); }
+      await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.SAVED=" + Run.Read()[2] + ";window.NISHAN=" + (global::Icon.There ? "true" : "false") + ";window.SCREENS=" + Mon.Json());
+      web.CoreWebView2.WebMessageReceived += (o, x) => { var p = x.TryGetWebMessageAsString().Split(new[] { '|' }, 5);
+        try { if (p[0] == "save") { Run.Save(p[1], p[2], p[3], p[4]); web.CoreWebView2.PostWebMessageAsString("saved"); } else if (p[0] == "nishan") { Program.Desk(web); } else if (p[0] == "dekho") Process.Start(new ProcessStartInfo(Application.ExecutablePath, "/s \"" + p[1] + "\" \"" + p[2] + "\"") { UseShellExecute = false }); }
         catch (Exception q) { Program.Err(q); web.CoreWebView2.PostWebMessageAsString("fail|" + q.Message); } };
       web.CoreWebView2.Navigate(Run.Url("index.html", ""));
     } catch (WebView2RuntimeNotFoundException) {

@@ -4,7 +4,7 @@
 
 **[Download the latest version](https://github.com/Husnexa/Clockvista/releases/latest)** · Windows 10 and 11 · free, MIT license
 
-![Clockvista in motion: station board, sky lanterns, koi pond, gears, jellyfish and a flip clock](docs/clockvista.gif)
+![Clockvista in motion: three screens with a design each, then the station board, sky lanterns, koi pond, gears and jellyfish](docs/clockvista.gif)
 
 ## Screenshots
 
@@ -43,7 +43,7 @@
 - **48 designs.** Use one, or let several take turns every few minutes.
 - **A clock on every scene.** Small in the corner, large, flip, dial, or none.
 - **Your speed.** Scenes can move slower or faster, in five steps.
-- **Every screen.** Each monitor gets its own window, wide or portrait.
+- **A design for each screen.** With two or more monitors, choose **Each screen** in the settings, click a screen on the small map, and pick its design. Clockvista remembers it when you unplug that monitor and connect it again. Wide and portrait both work.
 - **12 or 24 hours**, seconds on or off.
 - **11 clock languages**: English (the default), Urdu, Roman Urdu, Spanish, Arabic, Punjabi, Hindi, Turkish, French, German and Chinese. A second language can take turns with the first. The Word clock spells out the time in all of them.
 - **Two cities** side by side, from a list of 50.
@@ -64,9 +64,9 @@ Windows may show "Windows protected your PC", because the file is new and not si
 
 ## Settings
 
-Pick one design or several, and see it move before you save. The settings page is in English and Roman Urdu.
+Pick one design, several in turn, or a different one for each screen, and see it move before you save. **Each screen** appears when more than one monitor is connected. The settings page is in English and Roman Urdu.
 
-![The settings page](docs/settings.png)
+![The settings page with a design chosen for each of three screens](docs/settings.png)
 
 ## Privacy
 
