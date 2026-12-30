@@ -1,0 +1,20 @@
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build Clockvista.scr
+        shell: powershell
+        run: ./saver/build.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Clockvista
+          path: saver/Clockvista.scr
+          if-no-files-found: error

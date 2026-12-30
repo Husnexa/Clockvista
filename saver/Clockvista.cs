@@ -1,0 +1,200 @@
+// Clockvista: Windows screen saver. /s = poori screen, /p <hwnd> = chhota namoona, /c = chunne wala safha
+using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.IO; using System.IO.Compression;
+using System.Reflection; using System.Runtime.InteropServices; using System.Text; using System.Threading.Tasks; using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core; using Microsoft.Web.WebView2.WinForms;
+[assembly: AssemblyTitle("Clockvista")] [assembly: AssemblyProduct("Clockvista")] [assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyCompany("Husnexa")] [assembly: AssemblyCopyright("Copyright (c) 2026 Husnexa. MIT License.")] [assembly: AssemblyDescription("Clocks and living scenery for your screen")]
+
+static class Program {
+  public static string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Clockvista");
+  public static string Web, Log;
+  [STAThread] static void Main(string[] a) {
+    AppDomain.CurrentDomain.AssemblyResolve += (s, e) => {
+      using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream(new AssemblyName(e.Name).Name + ".dll")) {
+        if (r == null) return null; var b = new byte[r.Length]; int n = 0; while (n < b.Length) n += r.Read(b, n, b.Length - n); return Assembly.Load(b); } };
+    Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+    Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException); Application.ThreadException += (s, e) => Err(e.Exception);
+    try { Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
+    string m = a.Length > 0 ? a[0].ToLowerInvariant() : "/c", v = null;
+    int c = m.IndexOf(':'); if (c > 0) { v = m.Substring(c + 1); m = m.Substring(0, c); } else if (a.Length > 1) v = a[1];
+    m = m.TrimStart('/', '-');
+    if (a.Length > 1 && a[a.Length - 1] == "log") Log = Path.Combine(Root, "raftaar.txt");
+    try { Unpack(); } catch (Exception q) { Err(q); }
+    Run.Go(m, v, a);
+  }
+  public static void Err(Exception q) { try { Directory.CreateDirectory(Root); File.WriteAllText(Path.Combine(Root, "ghalti.txt"), q.ToString()); } catch { } }
+  // Windows chhota namoona aur safha ek sath kholta hai: files ek waqt mein ek hi nikale
+  static void Unpack() {
+    using (var x = new System.Threading.Mutex(false, "Clockvista-files")) {
+      bool got; try { got = x.WaitOne(15000); } catch (System.Threading.AbandonedMutexException) { got = true; }
+      try { Files(); } finally { if (got) x.ReleaseMutex(); } }
+    // purane version ki files
+    foreach (var d in Directory.GetDirectories(Root, "web-*")) if (d != Web && Directory.GetLastWriteTimeUtc(d) < DateTime.UtcNow.AddHours(-1)) try { Directory.Delete(d, true); } catch { }
+  }
+  static void Files() {
+    var me = Assembly.GetExecutingAssembly(); string id = me.ManifestModule.ModuleVersionId.ToString("N").Substring(0, 12);
+    Web = Path.Combine(Root, "web-" + id); if (File.Exists(Path.Combine(Web, "ok"))) return;
+    Directory.CreateDirectory(Web);
+    using (var z = new ZipArchive(me.GetManifestResourceStream("web.zip")))
+      foreach (var e in z.Entries) { if (e.FullName.EndsWith("/")) continue; string f = Path.Combine(Web, e.FullName.Replace('/', '\\')); Directory.CreateDirectory(Path.GetDirectoryName(f)); e.ExtractToFile(f, true); }
+    using (var r = me.GetManifestResourceStream("WebView2Loader.dll")) using (var o = File.Create(Path.Combine(Web, "WebView2Loader.dll"))) r.CopyTo(o);
+    File.WriteAllText(Path.Combine(Web, "ok"), "");
+  }
+}
+
+static class Run {
+  static string Cfg { get {
+    string c = Path.Combine(Program.Root, "chunao.txt"), old = Path.Combine(Path.GetDirectoryName(Program.Root), "ApniGhari", "chunao.txt"); // purane naam ki pasand
+    if (!File.Exists(c) && File.Exists(old)) try { Directory.CreateDirectory(Program.Root); File.Copy(old, c); } catch { }
+    return c; } }
+  // 1: hash, 2: halki ghari 0/1, 3: safhe ki JSON
+  public static string[] Read() { try { var l = File.ReadAllLines(Cfg, Encoding.UTF8); if (l.Length >= 3 && l[0].StartsWith("#")) return l; } catch { } return new[] { "#1-app", "1", "null" }; }
+  public static void Save(string h, string light, string json) { Directory.CreateDirectory(Program.Root); string t = Cfg + ".tmp"; File.WriteAllLines(t, new[] { h, light, json }, Encoding.UTF8); if (File.Exists(Cfg)) File.Replace(t, Cfg, null); else File.Move(t, Cfg); }
+  public static void Go(string m, string v, string[] a) {
+    if (m == "p") { long h; if (long.TryParse(v, out h) && h != 0) Application.Run(new Shell(new IntPtr(h))); return; }
+    if (m == "t") { Program.Log = Path.Combine(Program.Root, "raftaar.txt"); // jaanch: screen se bahar; "/t #hash 1920x1080,1080x1920" = kai screens
+      // "A,B;A;A,B,C" = har 5 second baad screens ka naya set, jaise monitor lage ya nikle
+      if (a.Length > 2) {
+        var sets = Array.ConvertAll(a[2].Split(';'), q => { int at = 0; return Array.ConvertAll(q.Split(','), k => { var d = k.Split('x'); var b = new Rectangle(at, 0, int.Parse(d[0]), int.Parse(d[1])); at += b.Width + 20; return b; }); });
+        var from = DateTime.Now; Watch(() => sets[Math.Min(sets.Length - 1, (int)((DateTime.Now - from).TotalSeconds / 5))], (b, n) => new Shell(v, b, n)); return; }
+      var pb = Screen.PrimaryScreen.Bounds; Application.Run(new Shell(v, new Rectangle(0, 0, pb.Width, pb.Height), 1)); return; }
+    if (m == "s") {
+      string h = v != null && v.StartsWith("#") ? v : null;
+      Watch(() => Array.ConvertAll(Screen.AllScreens, x => x.Bounds), (b, n) => new Shell(b, h, n)); return; }
+    Application.Run(new Setup());
+  }
+  // har screen par apni khirki; chalte mein screen lage, nikle ya ghoome to dobara
+  static void Watch(Func<Rectangle[]> screens, Func<Rectangle, int, Form> make) {
+    Rectangle[] now = null;
+    Action fill = () => {
+      var r = screens(); if (r.Length == 0 || now != null && System.Linq.Enumerable.SequenceEqual(r, now)) return;
+      var old = new List<Form>(System.Linq.Enumerable.Cast<Form>(Application.OpenForms)); now = r;
+      foreach (var b in r) make(b, r.Length).Show(); foreach (var f in old) f.Close();
+      if (Program.Log != null) File.AppendAllText(Program.Log, "screens " + r.Length + ", khirkiyan " + Application.OpenForms.Count + "\r\n"); };
+    fill(); var t = new Timer { Interval = 1000 }; t.Tick += (o, e) => fill(); t.Start(); Application.Run(); GC.KeepAlive(t);
+  }
+  static Task<CoreWebView2Environment> engine;
+  public static async Task<bool> Start(WebView2 w, bool test = false, string place = "wv") {
+    // sab screens ek hi engine baantti hain
+    if (engine == null) { CoreWebView2Environment.SetLoaderDllFolderPath(Program.Web); engine = CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Root, test ? "wv-jaanch" : place), new CoreWebView2EnvironmentOptions(test ? "--disable-features=CalculateNativeWinOcclusion" : "") { IsCustomCrashReportingEnabled = true }); }
+    var env = await engine;
+    await w.EnsureCoreWebView2Async(env);
+    var s = w.CoreWebView2.Settings; s.AreDefaultContextMenusEnabled = false; s.IsStatusBarEnabled = false; s.AreDevToolsEnabled = false; s.IsZoomControlEnabled = false; s.AreBrowserAcceleratorKeysEnabled = false; s.IsReputationCheckingRequired = false;
+    // safha sirf apni files kholay, internet nahi
+    w.CoreWebView2.AddWebResourceRequestedFilter("http*", CoreWebView2WebResourceContext.All);
+    w.CoreWebView2.WebResourceRequested += (o, e) => { e.Response = env.CreateWebResourceResponse(null, 403, "Blocked", ""); };
+    return true;
+  }
+  public static string Url(string page, string hash) { return new Uri(Path.Combine(Program.Web, page)).AbsoluteUri + hash; }
+}
+
+// poori screen wali khirki aur Windows ka chhota namoona
+class Shell : Form {
+  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);
+  [DllImport("user32.dll")] static extern IntPtr SetParent(IntPtr c, IntPtr p);
+  [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
+  [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+  struct RECT { public int L, T, R, B; }
+  readonly WebView2 web = new WebView2(); readonly Timer watch = new Timer { Interval = 40 }, power = new Timer { Interval = 30000 };
+  readonly IntPtr host; readonly string force; readonly Rectangle area; bool failed; readonly bool test; static Shell lead; int again; string now; Point at; DateTime born; readonly bool[] stuck = new bool[256];
+  readonly int count = 1;
+  public Shell(Rectangle r, string hash, int n) { count = n; area = r; force = hash; Init(); TopMost = true; }
+  public Shell(string t, Rectangle r, int n) { test = true; count = n; force = t; r.X += Screen.PrimaryScreen.Bounds.Right + 4000; area = r; Init(); }
+  protected override bool ShowWithoutActivation { get { return test; } }
+  public Shell(IntPtr h) { host = h; Init(); }
+  void Init() {
+    FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; BackColor = Color.Black; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; DoubleBuffered = true;
+    if (host == IntPtr.Zero) Bounds = area;
+    web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = Color.Black; web.Visible = false; Controls.Add(web);
+    watch.Tick += Watch; power.Tick += (s, e) => Pick();
+  }
+  protected override CreateParams CreateParams { get { var c = base.CreateParams; c.ExStyle |= 0x80; return c; } }
+  protected override async void OnLoad(EventArgs e) {
+    base.OnLoad(e);
+    if (host == IntPtr.Zero) { Bounds = area; if (!test) { Cursor.Hide(); Activate(); } } else { SetWindowLong(Handle, -16, 0x50000000); SetParent(Handle, host); Fit(); }
+    at = Cursor.Position; born = DateTime.Now; for (int k = 1; k < 255; k++) GetAsyncKeyState(k); watch.Start();
+    try {
+      await Run.Start(web, test, host == IntPtr.Zero ? "wv-poori" : "wv-chhoti");
+      if (IsDisposed || web.CoreWebView2 == null) return;
+      // graphics ya madadgar hissa khud wapas aa jata hai; safha gir jaye to 3 dafa dobara, phir sada waqt
+      web.CoreWebView2.ProcessFailed += (o, x) => {
+        var k = x.ProcessFailedKind;
+        if (k == CoreWebView2ProcessFailedKind.BrowserProcessExited) Fail();
+        else if (k == CoreWebView2ProcessFailedKind.RenderProcessExited || k == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive) { if (++again > 3) Fail(); else try { web.CoreWebView2.Reload(); } catch { Fail(); } } };
+      web.CoreWebView2.NavigationCompleted += (o, x) => { if (x.IsSuccess) web.Visible = true; else if (x.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled) Fail(); };
+      if (Program.Log != null) web.CoreWebView2.WebMessageReceived += (o, x) => { try { File.AppendAllText(Program.Log, x.TryGetWebMessageAsString() + "\r\n"); } catch { } };
+      Pick(); if (host == IntPtr.Zero) power.Start();
+    } catch (Exception q) { if (IsDisposed) return; Fail(); Program.Err(q); }
+  }
+  void Fail() { failed = true; web.Visible = false; Invalidate(); }
+  protected override void OnFormClosed(FormClosedEventArgs e) { watch.Dispose(); power.Dispose(); if (lead == this) lead = null; base.OnFormClosed(e); }
+  // battery par, ya jab PC masroof ho (video ban rahi ho): halki ghari. Sab screens ek hi jawab baantti hain
+  [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+  static bool busy; static DateTime asked; static long i0, t0;
+  static bool Busy() {
+    if ((DateTime.Now - asked).TotalSeconds < 25) return busy; asked = DateTime.Now;
+    long i, k, u; double load = 0; if (GetSystemTimes(out i, out k, out u)) { if (t0 != 0 && k + u > t0) load = 1 - (double)(i - i0) / (k + u - t0); i0 = i; t0 = k + u; }
+    bool b = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline || load > (busy ? .4 : .6);
+    if (!b) foreach (var n in new[] { "ffmpeg", "HandBrakeCLI", "HandBrake.Worker", "chrome-headless-shell" }) { var p = Process.GetProcessesByName(n); foreach (var q in p) q.Dispose(); if (p.Length > 0) { b = true; break; } }
+    return busy = b;
+  }
+  void Pick() {
+    if (failed || IsDisposed || web.CoreWebView2 == null) return; var c = Run.Read(); string h = force ?? c[0];
+    if (force == null && host == IntPtr.Zero && c[1] == "1" && Busy()) { int j = h.IndexOf("&list="); if (j > 0) h = h.Substring(0, j); int i = h.IndexOf("-app"); h = "#1" + (i > 0 ? h.Substring(i) : "-app"); }
+    if (count > 1) h += "&n=" + count; if (h == now) return; now = h; web.CoreWebView2.Navigate(Run.Url("ghari.html", h));
+  }
+  // screen band ho jaye to kaam bhi band
+  [DllImport("user32.dll")] static extern IntPtr RegisterPowerSettingNotification(IntPtr h, ref Guid g, int f);
+  protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); if (host == IntPtr.Zero && !test) { var g = new Guid("6fe69556-704a-47a0-8f24-c28d936fda47"); RegisterPowerSettingNotification(Handle, ref g, 0); } }
+  protected override void WndProc(ref Message m) {
+    if (m.Msg == 0x218 && (int)m.WParam == 0x8013 && m.LParam != IntPtr.Zero && web.CoreWebView2 != null && now != null && !failed) web.Visible = Marshal.ReadInt32(m.LParam, 20) != 0;
+    base.WndProc(ref m);
+    if (m.Msg == 0x24) { Marshal.WriteInt32(m.LParam, 32, 20000); Marshal.WriteInt32(m.LParam, 36, 20000); }
+  }
+  [DllImport("user32.dll")] static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool p);
+  void Fit() { RECT r; if (GetClientRect(host, out r) && (r.R != ClientSize.Width || r.B != ClientSize.Height)) MoveWindow(Handle, 0, 0, r.R, r.B, true); }
+  void Watch(object s, EventArgs e) {
+    if (test) return;
+    if (host != IntPtr.Zero) { if (!IsWindow(host)) Application.Exit(); else Fit(); return; }
+    // haath aur mouse sirf ek khirki dekhti hai, baqi second mein ek dafa apni jagah
+    if (lead == null) lead = this; int w = lead == this ? 40 : 1000; if (watch.Interval != w) watch.Interval = w;
+    if (failed && now != (now = DateTime.Now.ToString("t"))) Invalidate(); if (!TopMost) TopMost = true; if (Bounds != area) Bounds = area;
+    if (lead != this) return;
+    var p = Cursor.Position; int key = 0; bool young = (DateTime.Now - born).TotalMilliseconds < 1000;
+    // jo button shuru se daba nazar aaye usay tab tak na gino jab tak chhoota na ho
+    for (int k = 1; k < 255; k++) { int g = GetAsyncKeyState(k); bool down = (g & 0x8000) != 0; if (young) { stuck[k] = down; continue; } if (stuck[k]) { if (!down) stuck[k] = false; continue; } if (down || (g & 1) != 0) key = k; }
+    if (young) { at = p; return; }
+    if (key != 0 || Math.Abs(p.X - at.X) > 12 || Math.Abs(p.Y - at.Y) > 12) { watch.Stop(); foreach (Form f in new List<Form>(System.Linq.Enumerable.Cast<Form>(Application.OpenForms))) f.Hide(); Application.Exit(); }
+  }
+  // WebView2 na chale to bhi waqt nazar aaye
+  protected override void OnPaint(PaintEventArgs e) {
+    e.Graphics.Clear(Color.Black); if (!failed) return;
+    using (var f = new Font("Bahnschrift", Math.Max(8, ClientSize.Height / 5), GraphicsUnit.Pixel)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+      e.Graphics.DrawString(DateTime.Now.ToString(Run.Read()[0].Contains("&t=24") ? "HH:mm" : "h:mm"), f, Brushes.Gainsboro, ClientRectangle, sf);
+  }
+}
+
+// chunne wala safha
+class Setup : Form {
+  readonly WebView2 web = new WebView2();
+  public Setup() {
+    Text = "Clockvista"; BackColor = Color.FromArgb(23, 25, 27); AutoScaleMode = AutoScaleMode.Dpi; StartPosition = FormStartPosition.Manual;
+    var w = Screen.FromPoint(Cursor.Position).WorkingArea; ClientSize = new Size(Math.Min(1900, w.Width * 8 / 10), Math.Min(1250, w.Height * 85 / 100)); MinimumSize = new Size(620, 520); Location = new Point(w.X + (w.Width - Width) / 2, w.Y + (w.Height - Height) / 2);
+    try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+    web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = BackColor; Controls.Add(web);
+  }
+  protected override async void OnLoad(EventArgs e) {
+    base.OnLoad(e);
+    try {
+      await Run.Start(web);
+      await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.SAVED=" + Run.Read()[2]);
+      web.CoreWebView2.WebMessageReceived += (o, x) => { var p = x.TryGetWebMessageAsString().Split(new[] { '|' }, 4);
+        try { if (p[0] == "save") { Run.Save(p[1], p[2], p[3]); web.CoreWebView2.PostWebMessageAsString("saved"); } else if (p[0] == "dekho") Process.Start(new ProcessStartInfo(Application.ExecutablePath, "/s \"" + p[1] + "\"") { UseShellExecute = false }); }
+        catch (Exception q) { Program.Err(q); web.CoreWebView2.PostWebMessageAsString("fail|" + q.Message); } };
+      web.CoreWebView2.Navigate(Run.Url("index.html", ""));
+    } catch (WebView2RuntimeNotFoundException) {
+      if (MessageBox.Show(this, "Clockvista needs the Microsoft Edge WebView2 Runtime, which is missing on this PC.\n\nOpen Microsoft's download page?", Text, MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start(new ProcessStartInfo("https://developer.microsoft.com/microsoft-edge/webview2/") { UseShellExecute = true }); Close();
+    } catch (Exception q) { Program.Err(q); if (!IsDisposed) { MessageBox.Show(this, "Clockvista could not open its settings page: " + q.Message, Text); Close(); } }
+  }
+}
