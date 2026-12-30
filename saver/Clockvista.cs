@@ -1,8 +1,8 @@
-// Clockvista: Windows screen saver. /s = poori screen, /p <hwnd> = chhota namoona, /c = chunne wala safha, /desktop = desktop ka nishan
+// Clockvista: Windows screen saver. /s = poori screen, /p <hwnd> = chhota namoona, /c = chunne wala safha, /desktop = desktop ka nishan, /widget = desktop wali ghari (Meez.cs)
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.IO; using System.IO.Compression;
-using System.Reflection; using System.Runtime.InteropServices; using System.Text; using System.Threading.Tasks; using System.Windows.Forms;
+using System.Linq; using System.Reflection; using System.Runtime.InteropServices; using System.Text; using System.Threading.Tasks; using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core; using Microsoft.Web.WebView2.WinForms;
-[assembly: AssemblyTitle("Clockvista")] [assembly: AssemblyProduct("Clockvista")] [assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyTitle("Clockvista")] [assembly: AssemblyProduct("Clockvista")] [assembly: AssemblyVersion("1.2.0.0")]
 [assembly: AssemblyCompany("M. Husnan")] [assembly: AssemblyCopyright("Copyright (c) 2026 M. Husnan. MIT License.")] [assembly: AssemblyDescription("Clocks and living scenery for your screen")]
 
 static class Program {
@@ -18,6 +18,7 @@ static class Program {
     string m = a.Length > 0 ? a[0].ToLowerInvariant() : "/c", v = null;
     int c = m.IndexOf(':'); if (c > 0) { v = m.Substring(c + 1); m = m.Substring(0, c); } else if (a.Length > 1) v = a[1];
     m = m.TrimStart('/', '-');
+    if (m == "widget") { try { Meez.Go(); } catch (Exception q) { Err(q); } return; }
     if (a.Length > 1 && a[a.Length - 1] == "log") Log = Path.Combine(Root, "raftaar.txt");
     try { Unpack(); } catch (Exception q) { Err(q); }
     try { Icon.Refresh(); } catch (Exception q) { Err(q); }
@@ -46,7 +47,7 @@ static class Program {
 
 // Desktop ka nishan. Windows .scr ko do click par seedha chala deta hai, is liye nishan program ki .exe naqal kholta hai: wo chunne wala safha dikhati hai
 static class Icon {
-  static readonly string Exe = Path.Combine(Program.Root, "Clockvista.exe");
+  public static readonly string Exe = Path.Combine(Program.Root, "Clockvista.exe");
   [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class Link { }
   [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")] interface ILink {
     void GetPath(IntPtr f, int n, IntPtr d, int x); void GetIDList(out IntPtr p); void SetIDList(IntPtr p); void GetDescription(IntPtr s, int n); void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string s);
@@ -59,14 +60,15 @@ static class Icon {
   // purana program naye ki jagah na le
   static bool Newer() { try { return AssemblyName.GetAssemblyName(Exe).Version > Assembly.GetExecutingAssembly().GetName().Version; } catch { return false; } }
   // naqal khuli hui ho to jo mojood hai wahi rehne do
-  static void Copy() {
+  public static void Copy() {
     if (Mine || Newer()) return; Directory.CreateDirectory(Program.Root);
     try { File.Copy(Application.ExecutablePath, Exe, true); } catch (Exception q) { if (!File.Exists(Exe) || !(q is IOException || q is UnauthorizedAccessException)) throw; }
   }
   // naya version aaye to naqal bhi nayi
   public static void Refresh() {
     if (Mine || !File.Exists(Exe)) return; FileInfo a = new FileInfo(Application.ExecutablePath), b = new FileInfo(Exe);
-    if (a.Length != b.Length || a.LastWriteTimeUtc != b.LastWriteTimeUtc) Copy();
+    if (a.Length == b.Length && a.LastWriteTimeUtc == b.LastWriteTimeUtc || Newer()) return;
+    bool clock = Meez.Pause(); try { Copy(); } finally { if (clock) Meez.Resume(); }
   }
   public static void Make() {
     if (!Path.IsPathRooted(Lnk)) throw new DirectoryNotFoundException("Windows did not give a Desktop folder."); Copy(); var l = (ILink)new Link(); l.SetPath(Exe); l.SetWorkingDirectory(Program.Root); l.SetIconLocation(Exe, 0); l.SetDescription("Choose your Clockvista designs");
@@ -243,9 +245,9 @@ class Setup : Form {
     base.OnLoad(e);
     try {
       await Run.Start(web);
-      await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.SAVED=" + Run.Read()[2] + ";window.NISHAN=" + (global::Icon.There ? "true" : "false") + ";window.SCREENS=" + Mon.Json());
+      await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.SAVED=" + Run.Read()[2] + ";window.NISHAN=" + (global::Icon.There ? "true" : "false") + ";window.MEEZ=" + Meez.Json() + ";window.SCREENS=" + Mon.Json());
       web.CoreWebView2.WebMessageReceived += (o, x) => { var p = x.TryGetWebMessageAsString().Split(new[] { '|' }, 5);
-        try { if (p[0] == "save") { Run.Save(p[1], p[2], p[3], p[4]); web.CoreWebView2.PostWebMessageAsString("saved"); } else if (p[0] == "nishan") { Program.Desk(web); } else if (p[0] == "dekho") Process.Start(new ProcessStartInfo(Application.ExecutablePath, "/s \"" + p[1] + "\" \"" + p[2] + "\"") { UseShellExecute = false }); }
+        try { if (p[0] == "save") { Run.Save(p[1], p[2], p[3], p[4]); web.CoreWebView2.PostWebMessageAsString("saved"); } else if (p[0] == "meez") { var q = x.TryGetWebMessageAsString().Substring(5).Split('|'); Meez.Save(new ArraySegment<string>(q, 1, 7).ToArray(), q[0] == "1"); } else if (p[0] == "nishan") { Program.Desk(web); } else if (p[0] == "dekho") Process.Start(new ProcessStartInfo(Application.ExecutablePath, "/s \"" + p[1] + "\" \"" + p[2] + "\"") { UseShellExecute = false }); }
         catch (Exception q) { Program.Err(q); web.CoreWebView2.PostWebMessageAsString("fail|" + q.Message); } };
       web.CoreWebView2.Navigate(Run.Url("index.html", ""));
     } catch (WebView2RuntimeNotFoundException) {
