@@ -2,7 +2,7 @@
 
 **48 clocks and living scenes in one free Windows screen saver.** Flip clocks, dials, a nixie tube clock, a gear clock, northern lights, a koi pond, a black hole, and more.
 
-**[Download the latest version](https://github.com/Husnexa/Clockvista/releases/latest)** · Windows 10 and 11 · free, MIT license
+**[Download the latest version](https://github.com/Husnexa/Clockvista/releases/latest)** · **[Try it in your browser](https://husnexa.pk/apps/clockvista/try/)** · Windows 10 and 11 · free, MIT license
 
 ![Clockvista in motion: three screens with a design each, then the station board, sky lanterns, koi pond, gears and jellyfish](docs/clockvista.gif)
 
