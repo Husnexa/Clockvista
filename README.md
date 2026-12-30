@@ -2,7 +2,41 @@
 
 **48 clocks and living scenes in one free Windows screen saver.** Flip clocks, dials, a nixie tube clock, a gear clock, northern lights, a koi pond, a black hole, and more.
 
-![Clockvista in motion](docs/clockvista.gif)
+**[Download the latest version](https://github.com/Husnexa/Clockvista/releases/latest)** · Windows 10 and 11 · free, MIT license
+
+![Clockvista in motion: station board, sky lanterns, koi pond, gears, jellyfish and a flip clock](docs/clockvista.gif)
+
+## Screenshots
+
+<table>
+<tr>
+<td width="33%"><a href="docs/screenshots/station-board.jpg"><img src="docs/screenshots/station-board.jpg" alt="Station board"></a><br>Station board</td>
+<td width="33%"><a href="docs/screenshots/brass-flip.jpg"><img src="docs/screenshots/brass-flip.jpg" alt="Brass flip"></a><br>Brass flip</td>
+<td width="33%"><a href="docs/screenshots/gears.jpg"><img src="docs/screenshots/gears.jpg" alt="Gears"></a><br>Gears</td>
+</tr>
+<tr>
+<td width="33%"><a href="docs/screenshots/koi-pond.jpg"><img src="docs/screenshots/koi-pond.jpg" alt="Koi pond"></a><br>Koi pond</td>
+<td width="33%"><a href="docs/screenshots/sky-lanterns.jpg"><img src="docs/screenshots/sky-lanterns.jpg" alt="Sky lanterns"></a><br>Sky lanterns</td>
+<td width="33%"><a href="docs/screenshots/jellyfish.jpg"><img src="docs/screenshots/jellyfish.jpg" alt="Jellyfish"></a><br>Jellyfish</td>
+</tr>
+<tr>
+<td width="33%"><a href="docs/screenshots/black-hole.jpg"><img src="docs/screenshots/black-hole.jpg" alt="Black hole"></a><br>Black hole</td>
+<td width="33%"><a href="docs/screenshots/northern-lights.jpg"><img src="docs/screenshots/northern-lights.jpg" alt="Northern lights"></a><br>Northern lights</td>
+<td width="33%"><a href="docs/screenshots/two-city-board.jpg"><img src="docs/screenshots/two-city-board.jpg" alt="Two-city board"></a><br>Two-city board</td>
+</tr>
+<tr>
+<td width="33%"><a href="docs/screenshots/retro-desk-clock.jpg"><img src="docs/screenshots/retro-desk-clock.jpg" alt="Retro desk clock"></a><br>Retro desk clock</td>
+<td width="33%"><a href="docs/screenshots/neon-weekday.jpg"><img src="docs/screenshots/neon-weekday.jpg" alt="Neon weekday"></a><br>Neon weekday</td>
+<td width="33%"><a href="docs/screenshots/word-clock-urdu.jpg"><img src="docs/screenshots/word-clock-urdu.jpg" alt="Word clock, here in Urdu"></a><br>Word clock, here in Urdu</td>
+</tr>
+</table>
+
+<details>
+<summary>See all 48 designs</summary>
+
+![All 48 designs](docs/designs.jpg)
+
+</details>
 
 ## What it does
 
@@ -14,11 +48,9 @@
 - **Two cities** side by side, from a list of 50.
 - **Light on the PC.** Flip clocks redraw only when the time changes, and heavy scenes give way to a simple clock on battery or while the PC is busy.
 
-![All 48 designs](docs/designs.jpg)
-
 ## Install
 
-1. Download `Clockvista.scr` from **Releases** and keep it in a folder that will stay there.
+1. Download `Clockvista.scr` from [Releases](https://github.com/Husnexa/Clockvista/releases/latest) and keep it in a folder that will stay there.
 2. Right-click the file and choose **Install**.
 3. In the Windows screen saver window, press **Settings** to choose your designs, then **Save**.
 
@@ -28,7 +60,11 @@ Windows may show "Windows protected your PC", because the file is new and not si
 
 **Uninstall:** choose another screen saver in Windows, then delete `Clockvista.scr` and the folder `%LOCALAPPDATA%\Clockvista`.
 
-![Settings](docs/settings.png)
+## Settings
+
+Pick one design or several, and see it move before you save. The settings page is in English and Roman Urdu.
+
+![The settings page](docs/settings.png)
 
 ## Privacy
 
