@@ -1,24 +1,14 @@
 # Clockvista
 
-**76 clocks and living scenes in one free Windows screen saver.** Flip clocks, dials, a nixie tube clock, a gear clock, northern lights, a koi pond, and 33 space scenes from Saturn to a flight over the Moon. It can also keep a small two-city clock on your desktop.
+**48 clocks and living scenes in one free Windows screen saver.** Flip clocks, dials, a nixie tube clock, a gear clock, northern lights, a koi pond, a black hole, and more. It can also keep a small two-city clock on your desktop.
 
 **[Download the latest version](https://github.com/Husnexa/Clockvista/releases/latest)** · **[Try it in your browser](https://husnexa.pk/apps/clockvista/try/)** · Windows 10 and 11 · free, MIT license
 
-![Clockvista in motion: three screens with a design each, then the station board, sky lanterns, a flight over the Moon, Saturn's rings and gears](docs/clockvista.gif)
+![Clockvista in motion: three screens with a design each, then the station board, sky lanterns, koi pond, gears and jellyfish](docs/clockvista.gif)
 
 ## Screenshots
 
 <table>
-<tr>
-<td width="33%"><a href="docs/screenshots/moon-flight.jpg"><img src="docs/screenshots/moon-flight.jpg" alt="Moon flight"></a><br>Moon flight</td>
-<td width="33%"><a href="docs/screenshots/jupiter.jpg"><img src="docs/screenshots/jupiter.jpg" alt="Jupiter"></a><br>Jupiter</td>
-<td width="33%"><a href="docs/screenshots/space-dome.jpg"><img src="docs/screenshots/space-dome.jpg" alt="Space dome"></a><br>Space dome</td>
-</tr>
-<tr>
-<td width="33%"><a href="docs/screenshots/saturn.jpg"><img src="docs/screenshots/saturn.jpg" alt="Saturn"></a><br>Saturn</td>
-<td width="33%"><a href="docs/screenshots/alien-shore.jpg"><img src="docs/screenshots/alien-shore.jpg" alt="Alien shore"></a><br>Alien shore</td>
-<td width="33%"><a href="docs/screenshots/warp-tunnel.jpg"><img src="docs/screenshots/warp-tunnel.jpg" alt="Warp tunnel"></a><br>Warp tunnel</td>
-</tr>
 <tr>
 <td width="33%"><a href="docs/screenshots/station-board.jpg"><img src="docs/screenshots/station-board.jpg" alt="Station board"></a><br>Station board</td>
 <td width="33%"><a href="docs/screenshots/brass-flip.jpg"><img src="docs/screenshots/brass-flip.jpg" alt="Brass flip"></a><br>Brass flip</td>
@@ -42,15 +32,15 @@
 </table>
 
 <details>
-<summary>See all 76 designs</summary>
+<summary>See all 48 designs</summary>
 
-![All 76 designs](docs/designs.jpg)
+![All 48 designs](docs/designs.jpg)
 
 </details>
 
 ## What it does
 
-- **76 designs.** Use one, or let several take turns every few minutes.
+- **48 designs.** Use one, or let several take turns every few minutes.
 - **A clock on every scene.** Small in the corner, large, flip, dial, or none.
 - **Your speed.** Scenes can move slower or faster, in five steps.
 - **A design for each screen.** With two or more monitors, choose **Each screen** in the settings, click a screen on the small map, and pick its design. Clockvista remembers it when you unplug that monitor and connect it again. Wide and portrait both work.
@@ -64,7 +54,7 @@
 
 ![The desktop clock: London and Tokyo in one clock, and as two separate clocks](docs/screenshots/desktop-clock.jpg)
 
-Working with people in another country? Open the settings, set **Clock on the desktop** to both times in one, two separate clocks, or only the second city, and press **Save**. Drag the clock to where you want it, and it stays there. Right-click it to change its size, let other windows cover it, or close it. **Start with Windows** is off until you turn it on.
+Working with people in another country? Open the settings, set **Clock on the desktop** to both times in one, two separate clocks, or only the second city, and press **Save**. Drag the clock to where you want it, and it stays there. Right-click it to change its size, let other windows cover it, or close it. It comes back by itself when Windows starts; turn off **Start with Windows** if you do not want that.
 
 It draws once a minute, without the browser engine the scenes use.
 
@@ -85,7 +75,7 @@ Windows may show "Windows protected your PC", because the file is new and not si
 
 Pick one design, several in turn, or a different one for each screen, and see it move before you save. **Each screen** appears when more than one monitor is connected. The settings page is in English and Roman Urdu.
 
-![The settings page showing the space designs, with a design chosen for each of three screens](docs/settings.png)
+![The settings page with a design chosen for each of three screens](docs/settings.png)
 
 ## Privacy
 
@@ -103,7 +93,7 @@ The first build downloads Microsoft's WebView2 package from nuget.org and checks
 
 | File | What it is |
 |---|---|
-| `namoona.html` | All 76 designs. Open it in a browser to try them. |
+| `namoona.html` | All 48 designs. Open it in a browser to try them. |
 | `saver/Clockvista.cs` | The Windows program |
 | `saver/Meez.cs` | The desktop clock |
 | `saver/web/index.html` | The settings page |

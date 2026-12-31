@@ -2,7 +2,7 @@
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.IO; using System.IO.Compression;
 using System.Linq; using System.Reflection; using System.Runtime.InteropServices; using System.Text; using System.Threading.Tasks; using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core; using Microsoft.Web.WebView2.WinForms;
-[assembly: AssemblyTitle("Clockvista")] [assembly: AssemblyProduct("Clockvista")] [assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyTitle("Clockvista")] [assembly: AssemblyProduct("Clockvista")] [assembly: AssemblyVersion("1.2.1.0")]
 [assembly: AssemblyCompany("M. Husnan")] [assembly: AssemblyCopyright("Copyright (c) 2026 M. Husnan. MIT License.")] [assembly: AssemblyDescription("Clocks and living scenery for your screen")]
 
 static class Program {
