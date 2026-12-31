@@ -46,7 +46,7 @@
 - **A design for each screen.** With two or more monitors, choose **Each screen** in the settings, click a screen on the small map, and pick its design. Clockvista remembers it when you unplug that monitor and connect it again. Wide and portrait both work.
 - **12 or 24 hours**, seconds on or off.
 - **11 clock languages**: English (the default), Urdu, Roman Urdu, Spanish, Arabic, Punjabi, Hindi, Turkish, French, German and Chinese. A second language can take turns with the first. The Word clock spells out the time in all of them.
-- **Two cities** side by side, from a list of 50.
+- **Two cities** side by side, from a list of 50, with the time difference between them ("11 h behind"), if you want it.
 - **A clock on the desktop**, if you turn it on: your time and a second city, in one clock or two, in view while you work.
 - **Light on the PC.** The scenes run only while the screen saver is showing. Flip clocks sleep until the time changes, and heavy scenes give way to a simple clock on battery or while the PC is busy.
 
@@ -54,7 +54,7 @@
 
 ![The desktop clock: London and Tokyo in one clock, and as two separate clocks](docs/screenshots/desktop-clock.jpg)
 
-Working with people in another country? Open the settings, set **Clock on the desktop** to both times in one, two separate clocks, or only the second city, and press **Save**. Drag the clock to where you want it, and it stays there. Under **Where it stays**, keep it in front of every app, or on the desktop only, behind your windows. Right-click it to change that or its size, or to close it. It comes back by itself when Windows starts; turn off **Start with Windows** if you do not want that.
+Working with people in another country? Open the settings, set **Clock on the desktop** to both times in one, two separate clocks, or only the second city, and press **Save**. Drag the clock to where you want it, and it stays there. Under **Where it stays**, keep it in front of every app, or on the desktop only, behind your windows. Right-click it to change that or its size, or to close it. A line at the bottom says how far ahead or behind the second city is; turn off **Time difference** in the settings to hide it here and in the two-city designs. It comes back by itself when Windows starts; turn off **Start with Windows** if you do not want that.
 
 It draws once a minute, without the browser engine the scenes use.
 

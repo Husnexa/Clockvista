@@ -2,7 +2,7 @@
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.IO; using System.IO.Compression;
 using System.Linq; using System.Reflection; using System.Runtime.InteropServices; using System.Text; using System.Threading.Tasks; using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core; using Microsoft.Web.WebView2.WinForms;
-[assembly: AssemblyTitle("Clockvista")] [assembly: AssemblyProduct("Clockvista")] [assembly: AssemblyVersion("1.2.3.0")]
+[assembly: AssemblyTitle("Clockvista")] [assembly: AssemblyProduct("Clockvista")] [assembly: AssemblyVersion("1.2.4.0")]
 [assembly: AssemblyCompany("M. Husnan")] [assembly: AssemblyCopyright("Copyright (c) 2026 M. Husnan. MIT License.")] [assembly: AssemblyDescription("Clocks and living scenery for your screen")]
 
 static class Program {
@@ -253,7 +253,7 @@ class Setup : Form {
       await Run.Start(web);
       await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.SAVED=" + Run.Read()[2] + ";window.NISHAN=" + (global::Icon.There ? "true" : "false") + ";window.MEEZ=" + Meez.Json() + ";window.NAYA=" + Naya.Json() + ";window.SCREENS=" + Mon.Json());
       web.CoreWebView2.WebMessageReceived += (o, x) => { var p = x.TryGetWebMessageAsString().Split(new[] { '|' }, 5);
-        try { if (p[0] == "save") { Run.Save(p[1], p[2], p[3], p[4]); web.CoreWebView2.PostWebMessageAsString("saved"); } else if (p[0] == "meez") { var q = x.TryGetWebMessageAsString().Substring(5).Split('|'); Meez.Save(new ArraySegment<string>(q, 1, 7).ToArray(), q[0] == "1"); } else if (p[0] == "nishan") { Program.Desk(web); } else if (p[0] == "jaanch") Naya.On(p[1] == "1"); else if (p[0] == "nayasafha") Naya.Open(); else if (p[0] == "naya") Update_(); else if (p[0] == "dekho") Process.Start(new ProcessStartInfo(Application.ExecutablePath, "/s \"" + p[1] + "\" \"" + p[2] + "\"") { UseShellExecute = false }); }
+        try { if (p[0] == "save") { Run.Save(p[1], p[2], p[3], p[4]); web.CoreWebView2.PostWebMessageAsString("saved"); } else if (p[0] == "meez") { var q = x.TryGetWebMessageAsString().Substring(5).Split('|'); Meez.Save(new ArraySegment<string>(q, 1, 8).ToArray(), q[0] == "1"); } else if (p[0] == "nishan") { Program.Desk(web); } else if (p[0] == "jaanch") Naya.On(p[1] == "1"); else if (p[0] == "nayasafha") Naya.Open(); else if (p[0] == "naya") Update_(); else if (p[0] == "dekho") Process.Start(new ProcessStartInfo(Application.ExecutablePath, "/s \"" + p[1] + "\" \"" + p[2] + "\"") { UseShellExecute = false }); }
         catch (Exception q) { Program.Err(q); web.CoreWebView2.PostWebMessageAsString("fail|" + q.Message); } };
       bool asked = false; web.CoreWebView2.NavigationCompleted += async (o, x) => { if (asked) return; asked = true; string v = await Naya.Ask(); if (v != "" && !IsDisposed) web.CoreWebView2.PostWebMessageAsString("naya|" + v); };
       web.CoreWebView2.Navigate(Run.Url("index.html", ""));

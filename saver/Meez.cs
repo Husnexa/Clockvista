@@ -18,8 +18,8 @@ static class Meez {
     {"Asia/Riyadh","Arab"},{"Asia/Dubai","Arabian"},{"Asia/Tehran","Iran"},{"Asia/Kabul","Afghanistan"},{"Asia/Karachi","Pakistan"},{"Asia/Kolkata","India"},{"Asia/Dhaka","Bangladesh"},{"Asia/Bangkok","SE Asia"},{"Asia/Jakarta","SE Asia"},{"Asia/Singapore","Singapore"},{"Asia/Manila","Singapore"},{"Asia/Hong_Kong","China"},{"Asia/Shanghai","China"},{"Asia/Seoul","Korea"},{"Asia/Tokyo","Tokyo"},{"Australia/Perth","W. Australia"},{"Australia/Sydney","AUS Eastern"},{"Pacific/Auckland","New Zealand"} };
   public static TimeZoneInfo Zone(string z) { string w = Win[z]; return TimeZoneInfo.FindSystemTimeZoneById(w.Contains("Time") ? w : w + " Standard Time"); }
 
-  // 0: "" | dono | alag | ek, 1: "1" har app ke upar, "0" sirf desktop par, 2: safhe ki zaban, 3: 12/24, 4: yahan ka naam, 5: doosra shehar, 6: us ka naam
-  public static string[] Read() { try { var p = File.ReadAllText(Cfg, Encoding.UTF8).Split('|'); if (p.Length == 7 && Win.ContainsKey(p[5])) return p; } catch { } return new[] { "", "1", "en", "12", "", "Europe/London", "London" }; }
+  // 0: "" | dono | alag | ek, 1: "1" har app ke upar, "0" sirf desktop par, 2: safhe ki zaban, 3: 12/24, 4: yahan ka naam, 5: doosra shehar, 6: us ka naam, 7: waqt ka farq 1/0 (1.2.4 se)
+  public static string[] Read() { try { var p = File.ReadAllText(Cfg, Encoding.UTF8).Split('|'); if (p.Length == 7) p = new List<string>(p) { "1" }.ToArray(); if (p.Length == 8 && Win.ContainsKey(p[5])) return p; } catch { } return new[] { "", "1", "en", "12", "", "Europe/London", "London", "1" }; }
   static void Write(string[] p) { Directory.CreateDirectory(Program.Root); File.WriteAllText(Cfg, string.Join("|", p), Encoding.UTF8); }
   public static string Json() { var p = Read(); return "{\"d\":\"" + p[0] + "\",\"dt\":" + (p[1] == "1" ? "true" : "false") + ",\"db\":" + (Boot() ? "true" : "false") + "}"; }
   static bool Boot() { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey)) return k != null && k.GetValue(RunName) != null; }
@@ -32,7 +32,7 @@ static class Meez {
 
   // settings ne mehfooz kiya
   public static void Save(string[] p, bool boot) {
-    if (p.Length != 7 || !Win.ContainsKey(p[5])) throw new ArgumentException("Unknown city.");
+    if (p.Length != 8 || !Win.ContainsKey(p[5])) throw new ArgumentException("Unknown city.");
     Write(p); bool on = p[0] != ""; if (on) Icon.Copy(); Boot(on && boot); if (!Tell(Again) && on) Start();
   }
   // ghari ke apne menu se
@@ -123,7 +123,8 @@ class Tile : Form {
     var a = Screen.FromRectangle(new Rectangle(at, size)).WorkingArea; at = new Point(Math.Max(a.Left, Math.Min(at.X, a.Right - size.Width)), Math.Max(a.Top, Math.Min(at.Y, a.Bottom - size.Height)));
     Draw();
   }
-  void Measure() { float k = dpi * Scale_; size = new Size((int)(faces.Length * 158 * k), (int)(92 * k)); }
+  bool Diff { get { return cfg[7] == "1" && faces[faces.Length - 1].Zone != null; } }
+  void Measure() { float k = dpi * Scale_; size = new Size((int)(faces.Length * 158 * k), (int)((Diff ? 116 : 92) * k)); }
 
   public void Draw() {
     if (!IsHandleCreated || size.IsEmpty) return; float k = dpi * Scale_; var utc = DateTime.UtcNow; var en = CultureInfo.InvariantCulture;
@@ -135,11 +136,16 @@ class Tile : Form {
         g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAlias; g.FillPath(back, box); g.DrawPath(line, box);
         for (int i = 0; i < faces.Length; i++) {
           var f = faces[i]; float x = (16 + i * 158) * k, w = 134 * k; var t = f.Zone == null ? utc.ToLocalTime() : TimeZoneInfo.ConvertTimeFromUtc(utc, f.Zone);
-          if (i > 0) g.DrawLine(line, x - 16 * k, 16 * k, x - 16 * k, size.Height - 16 * k);
+          if (i > 0) g.DrawLine(line, x - 16 * k, 16 * k, x - 16 * k, 76 * k);
           g.DrawString(f.Name, small, f.Zone == null ? grey : gold, new RectangleF(x, 11 * k, w, 18 * k), fmt);
           string h = t.ToString(h24 ? "HH:mm" : "h:mm", en); g.DrawString(h, big, white, x - 1 * k, 26 * k, fmt);
           if (!h24) g.DrawString(t.ToString("tt", en), small, grey, x + g.MeasureString(h, big, 999, fmt).Width + 5 * k, 47 * k, fmt);
-          g.DrawString(t.ToString("ddd d MMM", en) + (f.Zone == null ? "" : Gap(t - utc.ToLocalTime())), small, grey, new RectangleF(x, 68 * k, w, 18 * k), fmt);
+          g.DrawString(t.ToString("ddd d MMM", en), small, grey, new RectangleF(x, 68 * k, w, 18 * k), fmt);
+        }
+        if (Diff) {
+          var f = faces[faces.Length - 1]; bool two = faces.Length > 1; string s = Gap(TimeZoneInfo.ConvertTimeFromUtc(utc, f.Zone) - utc.ToLocalTime(), two ? f.Name : null, cfg[2] == "ur");
+          g.DrawLine(line, 14 * k, 89 * k, size.Width - 14 * k, 89 * k); if (two) fmt.Alignment = StringAlignment.Center;
+          g.DrawString(s, small, gold, new RectangleF(16 * k, 94 * k, size.Width - 32 * k, 18 * k), fmt);
         }
       }
       IntPtr scr = GetDC(IntPtr.Zero), dc = CreateCompatibleDC(scr), bmp = b.GetHbitmap(Color.FromArgb(0)), old = SelectObject(dc, bmp);
@@ -147,8 +153,12 @@ class Tile : Form {
       finally { SelectObject(dc, old); DeleteObject(bmp); DeleteDC(dc); ReleaseDC(IntPtr.Zero, scr); }
     }
   }
-  // yahan se kitna aage ya peeche: "  -11 h"
-  static string Gap(TimeSpan d) { double h = Math.Round(d.TotalMinutes / 15) / 4; return h == 0 ? "" : "   " + (h > 0 ? "+" : "\u2212") + Math.Abs(h).ToString("0.##", CultureInfo.InvariantCulture) + " h"; }
+  // doosra shehar kitna aage ya peeche: "Tokyo is 9 h ahead"
+  static string Gap(TimeSpan d, string city, bool ur) {
+    int m = (int)Math.Round(d.TotalMinutes / 15) * 15, q = Math.Abs(m), h = q / 60, r = q % 60;
+    string s = m == 0 ? (ur ? "waqt barabar" : city == null ? "Same time" : "on the same time") : ((h > 0 ? h + (ur ? (h == 1 ? " ghanta " : " ghante ") : " h ") : "") + (r > 0 ? r + (ur ? " minute " : " min ") : "") + (m < 0 ? (ur ? "peeche" : "behind") : (ur ? "aage" : "ahead")));
+    return city == null ? s : city + (ur ? ": " : " is ") + s;
+  }
   static GraphicsPath Round(RectangleF r, float q) { var p = new GraphicsPath(); q *= 2; p.AddArc(r.X, r.Y, q, q, 180, 90); p.AddArc(r.Right - q, r.Y, q, q, 270, 90); p.AddArc(r.Right - q, r.Bottom - q, q, q, 0, 90); p.AddArc(r.X, r.Bottom - q, q, q, 90, 90); p.CloseFigure(); return p; }
 
   void Menu_() {
