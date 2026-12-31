@@ -71,6 +71,12 @@ Windows may show "Windows protected your PC", because the file is new and not si
 
 **Uninstall:** turn off **Clock on the desktop** if you use it, choose another screen saver in Windows, then delete `Clockvista.scr`, the folder `%LOCALAPPDATA%\Clockvista` and the desktop icon, if you added one.
 
+## Update
+
+From version 1.2.3 on, the settings page tells you when a new version is out. Click **Update**: Clockvista downloads it, checks it, replaces itself and opens again. Your settings stay. With 1.2.2 or older, put the new `Clockvista.scr` in place of the old one once.
+
+<img src="docs/update.png" width="420" alt="Example: the settings page says that a new version is ready, with an Update button">
+
 ## Settings
 
 Pick one design, several in turn, or a different one for each screen, and see it move before you save. **Each screen** appears when more than one monitor is connected. The settings page is in English and Roman Urdu.
@@ -79,7 +85,11 @@ Pick one design, several in turn, or a different one for each screen, and see it
 
 ## Privacy
 
-Clockvista has no account, ads or tracking, and its pages are blocked from loading anything from the internet. It draws with Microsoft WebView2, a part of Windows made by Microsoft. Clockvista turns off WebView2's SmartScreen check for its own pages and does not let it send crash reports, but WebView2 may still send Microsoft its own diagnostic data, depending on your Windows privacy settings.
+Clockvista has no account, ads or tracking, and its pages are blocked from loading anything from the internet.
+
+When you open the settings, and at most about once a day, the program asks GitHub for the number of the newest version. It sends nothing about you or your settings, but GitHub sees your IP address, as with any web request. If there is a newer version, the settings page shows an **Update** button. Nothing is downloaded until you click it. The program then downloads the file from this repository's releases, compares it with the SHA-256 that GitHub gives, and replaces itself. The screen saver and the desktop clock never go online. To stop the check, turn off **Check for updates** in the settings and save.
+
+It draws with Microsoft WebView2, a part of Windows made by Microsoft. Clockvista turns off WebView2's SmartScreen check for its own pages and does not let it send crash reports, but WebView2 may still send Microsoft its own diagnostic data, depending on your Windows privacy settings.
 
 ## Build it yourself
 
@@ -96,6 +106,7 @@ The first build downloads Microsoft's WebView2 package from nuget.org and checks
 | `namoona.html` | All 48 designs. Open it in a browser to try them. |
 | `saver/Clockvista.cs` | The Windows program |
 | `saver/Meez.cs` | The desktop clock |
+| `saver/Naya.cs` | The update check and the one-click update |
 | `saver/web/index.html` | The settings page |
 | `saver/build.ps1` | The build script |
 

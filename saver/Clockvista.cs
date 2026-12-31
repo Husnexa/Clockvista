@@ -2,7 +2,7 @@
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.IO; using System.IO.Compression;
 using System.Linq; using System.Reflection; using System.Runtime.InteropServices; using System.Text; using System.Threading.Tasks; using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core; using Microsoft.Web.WebView2.WinForms;
-[assembly: AssemblyTitle("Clockvista")] [assembly: AssemblyProduct("Clockvista")] [assembly: AssemblyVersion("1.2.2.0")]
+[assembly: AssemblyTitle("Clockvista")] [assembly: AssemblyProduct("Clockvista")] [assembly: AssemblyVersion("1.2.3.0")]
 [assembly: AssemblyCompany("M. Husnan")] [assembly: AssemblyCopyright("Copyright (c) 2026 M. Husnan. MIT License.")] [assembly: AssemblyDescription("Clocks and living scenery for your screen")]
 
 static class Program {
@@ -21,7 +21,7 @@ static class Program {
     if (m == "widget") { try { Meez.Go(); } catch (Exception q) { Err(q); } return; }
     if (a.Length > 1 && a[a.Length - 1] == "log") Log = Path.Combine(Root, "raftaar.txt");
     try { Unpack(); } catch (Exception q) { Err(q); }
-    try { Icon.Refresh(); } catch (Exception q) { Err(q); }
+    try { Icon.Refresh(); if (m == "c") Naya.Clean(); } catch (Exception q) { Err(q); }
     Run.Go(m, v, a);
   }
   public static void Desk(WebView2 w) { try { Icon.Make(); w.CoreWebView2.PostWebMessageAsString("nishan"); } catch (Exception q) { Err(q); w.CoreWebView2.PostWebMessageAsString("nishanfail|" + q.Message); } }
@@ -239,16 +239,23 @@ class Setup : Form {
     try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
     web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = BackColor; Controls.Add(web);
   }
+  bool busy;
+  async void Update_() {
+    if (busy) return; busy = true; int last = -1; var say = new Progress<int>(n => { if (n != last && !IsDisposed) web.CoreWebView2.PostWebMessageAsString("nayapct|" + (last = n)); });
+    try { await Naya.Update(((IProgress<int>)say).Report); Process.Start(new ProcessStartInfo(Application.ExecutablePath, "/c") { UseShellExecute = false }); Close(); }
+    catch (Exception q) { Program.Err(q); if (!IsDisposed) web.CoreWebView2.PostWebMessageAsString("nayafail|" + q.Message); } finally { busy = false; }
+  }
   // screen lage ya nikle to safhe ko batao
   protected override void WndProc(ref Message m) { base.WndProc(ref m); if (m.Msg == 0x7E && web.CoreWebView2 != null) try { web.CoreWebView2.PostWebMessageAsString("screens|" + Mon.Json()); } catch (Exception q) { Program.Err(q); } }
   protected override async void OnLoad(EventArgs e) {
     base.OnLoad(e);
     try {
       await Run.Start(web);
-      await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.SAVED=" + Run.Read()[2] + ";window.NISHAN=" + (global::Icon.There ? "true" : "false") + ";window.MEEZ=" + Meez.Json() + ";window.SCREENS=" + Mon.Json());
+      await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.SAVED=" + Run.Read()[2] + ";window.NISHAN=" + (global::Icon.There ? "true" : "false") + ";window.MEEZ=" + Meez.Json() + ";window.NAYA=" + Naya.Json() + ";window.SCREENS=" + Mon.Json());
       web.CoreWebView2.WebMessageReceived += (o, x) => { var p = x.TryGetWebMessageAsString().Split(new[] { '|' }, 5);
-        try { if (p[0] == "save") { Run.Save(p[1], p[2], p[3], p[4]); web.CoreWebView2.PostWebMessageAsString("saved"); } else if (p[0] == "meez") { var q = x.TryGetWebMessageAsString().Substring(5).Split('|'); Meez.Save(new ArraySegment<string>(q, 1, 7).ToArray(), q[0] == "1"); } else if (p[0] == "nishan") { Program.Desk(web); } else if (p[0] == "dekho") Process.Start(new ProcessStartInfo(Application.ExecutablePath, "/s \"" + p[1] + "\" \"" + p[2] + "\"") { UseShellExecute = false }); }
+        try { if (p[0] == "save") { Run.Save(p[1], p[2], p[3], p[4]); web.CoreWebView2.PostWebMessageAsString("saved"); } else if (p[0] == "meez") { var q = x.TryGetWebMessageAsString().Substring(5).Split('|'); Meez.Save(new ArraySegment<string>(q, 1, 7).ToArray(), q[0] == "1"); } else if (p[0] == "nishan") { Program.Desk(web); } else if (p[0] == "jaanch") Naya.On(p[1] == "1"); else if (p[0] == "nayasafha") Naya.Open(); else if (p[0] == "naya") Update_(); else if (p[0] == "dekho") Process.Start(new ProcessStartInfo(Application.ExecutablePath, "/s \"" + p[1] + "\" \"" + p[2] + "\"") { UseShellExecute = false }); }
         catch (Exception q) { Program.Err(q); web.CoreWebView2.PostWebMessageAsString("fail|" + q.Message); } };
+      bool asked = false; web.CoreWebView2.NavigationCompleted += async (o, x) => { if (asked) return; asked = true; string v = await Naya.Ask(); if (v != "" && !IsDisposed) web.CoreWebView2.PostWebMessageAsString("naya|" + v); };
       web.CoreWebView2.Navigate(Run.Url("index.html", ""));
     } catch (WebView2RuntimeNotFoundException) {
       if (MessageBox.Show(this, "Clockvista needs the Microsoft Edge WebView2 Runtime, which is missing on this PC.\n\nOpen Microsoft's download page?", Text, MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start(new ProcessStartInfo("https://developer.microsoft.com/microsoft-edge/webview2/") { UseShellExecute = true }); Close();
