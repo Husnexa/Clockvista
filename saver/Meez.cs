@@ -18,7 +18,7 @@ static class Meez {
     {"Asia/Riyadh","Arab"},{"Asia/Dubai","Arabian"},{"Asia/Tehran","Iran"},{"Asia/Kabul","Afghanistan"},{"Asia/Karachi","Pakistan"},{"Asia/Kolkata","India"},{"Asia/Dhaka","Bangladesh"},{"Asia/Bangkok","SE Asia"},{"Asia/Jakarta","SE Asia"},{"Asia/Singapore","Singapore"},{"Asia/Manila","Singapore"},{"Asia/Hong_Kong","China"},{"Asia/Shanghai","China"},{"Asia/Seoul","Korea"},{"Asia/Tokyo","Tokyo"},{"Australia/Perth","W. Australia"},{"Australia/Sydney","AUS Eastern"},{"Pacific/Auckland","New Zealand"} };
   public static TimeZoneInfo Zone(string z) { string w = Win[z]; return TimeZoneInfo.FindSystemTimeZoneById(w.Contains("Time") ? w : w + " Standard Time"); }
 
-  // 0: "" | dono | alag | ek, 1: hamesha aage, 2: safhe ki zaban, 3: 12/24, 4: yahan ka naam, 5: doosra shehar, 6: us ka naam
+  // 0: "" | dono | alag | ek, 1: "1" har app ke upar, "0" sirf desktop par, 2: safhe ki zaban, 3: 12/24, 4: yahan ka naam, 5: doosra shehar, 6: us ka naam
   public static string[] Read() { try { var p = File.ReadAllText(Cfg, Encoding.UTF8).Split('|'); if (p.Length == 7 && Win.ContainsKey(p[5])) return p; } catch { } return new[] { "", "1", "en", "12", "", "Europe/London", "London" }; }
   static void Write(string[] p) { Directory.CreateDirectory(Program.Root); File.WriteAllText(Cfg, string.Join("|", p), Encoding.UTF8); }
   public static string Json() { var p = Read(); return "{\"d\":\"" + p[0] + "\",\"dt\":" + (p[1] == "1" ? "true" : "false") + ",\"db\":" + (Boot() ? "true" : "false") + "}"; }
@@ -52,15 +52,20 @@ static class Meez {
 
 // Chhupi khirki: minute ginti hai aur settings ki baat sunti hai
 class Hub : Form {
-  readonly Timer beat = new Timer(); readonly List<Tile> tiles = new List<Tile>();
-  public Hub(string title) { Text = title; ShowInTaskbar = false; var h = Handle; beat.Tick += (s, e) => Beat(); Build(); }
+  readonly Timer beat = new Timer(), look = new Timer(); readonly List<Tile> tiles = new List<Tile>(); int looks; IntPtr hook; readonly Seen seen;
+  delegate void Seen(IntPtr k, uint e, IntPtr h, int o, int c, uint t, uint ms);
+  [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint a, uint z, IntPtr mod, Seen f, uint pid, uint tid, uint flags); [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr k);
+  public Hub(string title) { Text = title; ShowInTaskbar = false; var h = Handle; beat.Tick += (s, e) => Beat();
+    // "sirf desktop par": Win+D desktop ko sab se upar le aata hai; samne wali khirki badle to do dafa dekho ke ghari us ke peeche to nahi chhupi
+    seen = (k, e, w, o, c, t, ms) => { looks = 2; look.Stop(); look.Interval = 120; look.Start(); };
+    look.Tick += (s, e) => { foreach (var t in tiles) t.Settle(); if (--looks > 0) look.Interval = 500; else look.Stop(); }; Build(); }
   void Build() {
-    foreach (var t in tiles) t.Close(); tiles.Clear(); var p = Meez.Read(); if (p[0] == "") { Application.Exit(); return; }
+    if (hook != IntPtr.Zero) { UnhookWinEvent(hook); hook = IntPtr.Zero; } look.Stop(); foreach (var t in tiles) t.Close(); tiles.Clear(); var p = Meez.Read(); if (p[0] == "") { Application.Exit(); return; }
     var here = new Face { Name = p[4] }; var far = new Face { Name = p[6], Zone = Meez.Zone(p[5]) };
     if (p[0] == "dono") tiles.Add(new Tile(this, "dono", 0, p, here, far));
     else if (p[0] == "alag") { tiles.Add(new Tile(this, "yahan", 0, p, here)); tiles.Add(new Tile(this, "wahan", 1, p, far)); }
     else tiles.Add(new Tile(this, "wahan", 0, p, far));
-    foreach (var t in tiles) t.Show(); Beat();
+    foreach (var t in tiles) t.Show(); if (p[1] != "1") { hook = SetWinEventHook(3, 3, IntPtr.Zero, seen, 0, 0, 0); seen(hook, 3, IntPtr.Zero, 0, 0, 0, 0); } Beat();
   }
   public void Rebuild() { BeginInvoke((Action)Build); }
   void Beat() { beat.Stop(); foreach (var t in tiles) t.Draw(); var n = DateTime.Now; beat.Interval = Math.Max(50, 60000 - n.Second * 1000 - n.Millisecond + 30); beat.Start(); }
@@ -84,13 +89,26 @@ class Tile : Form {
   [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr d, IntPtr o); [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
   [DllImport("user32.dll")] static extern bool ReleaseCapture(); [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h); [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int t, uint f); [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
+  readonly bool low; bool up;
   readonly Hub hub; readonly string key; readonly int nth; readonly Face[] faces; readonly bool h24; readonly string[] cfg; float dpi = 1; Point at; Size size;
   static readonly string[] Sizes = { "0.8", "1", "1.35" };
   public Tile(Hub h, string k, int n, string[] c, params Face[] f) {
-    hub = h; key = k; nth = n; cfg = c; faces = f; h24 = c[3] == "24"; Text = "Clockvista " + k; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; TopMost = c[1] == "1"; Cursor = Cursors.SizeAll;
+    hub = h; key = k; nth = n; cfg = c; faces = f; h24 = c[3] == "24"; Text = "Clockvista " + k; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; low = c[1] != "1"; TopMost = !low; Cursor = Cursors.SizeAll;
     MouseDown += (s, e) => { if (e.Button != MouseButtons.Left) return; ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); };
     MouseUp += (s, e) => { if (e.Button == MouseButtons.Right) Menu_(); };
   }
+  // sirf desktop par: sab khirkiyon ke peeche; desktop khud upar aa jaye (Win+D) to us ke upar
+  bool Covered() { for (var w = GetWindow(Handle, 3); w != IntPtr.Zero; w = GetWindow(w, 3)) if (IsWindowVisible(w) && FindWindowEx(w, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) return true; return false; }
+  // desktop ke theek upar wali jagah
+  IntPtr Spot_() {
+    foreach (var c in new[] { "Progman", "WorkerW" }) for (var w = FindWindowEx(IntPtr.Zero, IntPtr.Zero, c, null); w != IntPtr.Zero; w = FindWindowEx(IntPtr.Zero, w, c, null))
+      if (IsWindowVisible(w) && FindWindowEx(w, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) { var p = GetWindow(w, 3); return p == Handle ? GetWindow(p, 3) : p; }
+    return (IntPtr)1;
+  }
+  void Level(bool top) { up = top; SetWindowPos(Handle, top ? (IntPtr)(-1) : (IntPtr)(-2), 0, 0, 0, 0, 0x13); if (!top) SetWindowPos(Handle, (IntPtr)1, 0, 0, 0, 0, 0x13); }
+  public void Settle() { if (!low || !IsHandleCreated) return; Level(false); if (Covered()) Level(true); }
   protected override bool ShowWithoutActivation { get { return true; } }
   // alag tehon wali, taskbar se bahar, likhte waqt focus na le
   protected override CreateParams CreateParams { get { var c = base.CreateParams; c.ExStyle |= 0x80000 | 0x80 | 0x8000000; return c; } }
@@ -134,7 +152,8 @@ class Tile : Form {
   static GraphicsPath Round(RectangleF r, float q) { var p = new GraphicsPath(); q *= 2; p.AddArc(r.X, r.Y, q, q, 180, 90); p.AddArc(r.Right - q, r.Y, q, q, 270, 90); p.AddArc(r.Right - q, r.Bottom - q, q, q, 0, 90); p.AddArc(r.X, r.Bottom - q, q, q, 90, 90); p.CloseFigure(); return p; }
 
   void Menu_() {
-    bool ur = cfg[2] == "ur"; var m = new ContextMenuStrip(); var top = new ToolStripMenuItem(ur ? "Hamesha aage rahe" : "Always in front") { Checked = TopMost }; top.Click += (s, e) => { Meez.Front(!TopMost); hub.Rebuild(); }; m.Items.Add(top);
+    bool ur = cfg[2] == "ur"; var m = new ContextMenuStrip(); 
+    foreach (bool front in new[] { true, false }) { bool v = front; var q = new ToolStripMenuItem(v ? (ur ? "Har app ke upar" : "In front of every app") : (ur ? "Sirf desktop par" : "On the desktop only")) { Checked = low != v }; q.Click += (s, e) => { Meez.Front(v); hub.Rebuild(); }; m.Items.Add(q); } m.Items.Add(new ToolStripSeparator());
     var z = new ToolStripMenuItem(ur ? "Size" : "Size"); string[] n = ur ? new[] { "Chhoti", "Darmiyani", "Bari" } : new[] { "Small", "Medium", "Large" };
     for (int i = 0; i < 3; i++) { string v = Sizes[i]; var q = new ToolStripMenuItem(n[i]) { Checked = Math.Abs(Scale_ - float.Parse(v, CultureInfo.InvariantCulture)) < .01 }; q.Click += (s, e) => { Meez.Spot("size", v); hub.Rebuild(); }; z.DropDownItems.Add(q); } m.Items.Add(z);
     m.Items.Add(ur ? "Settings kholein" : "Open settings", null, (s, e) => Process.Start(new ProcessStartInfo(Application.ExecutablePath, "/c") { UseShellExecute = false })); m.Items.Add(new ToolStripSeparator());
@@ -143,6 +162,7 @@ class Tile : Form {
   }
   protected override void WndProc(ref Message m) {
     if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; }
+    if (m.Msg == 0x46 && low && !up) { int f = IntPtr.Size * 2 + 16; Marshal.WriteIntPtr(m.LParam, IntPtr.Size, Spot_()); Marshal.WriteInt32(m.LParam, f, Marshal.ReadInt32(m.LParam, f) & ~4); }
     base.WndProc(ref m);
     if (m.Msg == 0x232) { at = Location; Meez.Spot(key, at.X + "," + at.Y); Place(); }
     else if (m.Msg == 0x2E0) { dpi = ((int)m.WParam & 0xFFFF) / 96f; at = Location; Measure(); Draw(); }

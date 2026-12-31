@@ -54,7 +54,7 @@
 
 ![The desktop clock: London and Tokyo in one clock, and as two separate clocks](docs/screenshots/desktop-clock.jpg)
 
-Working with people in another country? Open the settings, set **Clock on the desktop** to both times in one, two separate clocks, or only the second city, and press **Save**. Drag the clock to where you want it, and it stays there. Right-click it to change its size, let other windows cover it, or close it. It comes back by itself when Windows starts; turn off **Start with Windows** if you do not want that.
+Working with people in another country? Open the settings, set **Clock on the desktop** to both times in one, two separate clocks, or only the second city, and press **Save**. Drag the clock to where you want it, and it stays there. Under **Where it stays**, keep it in front of every app, or on the desktop only, behind your windows. Right-click it to change that or its size, or to close it. It comes back by itself when Windows starts; turn off **Start with Windows** if you do not want that.
 
 It draws once a minute, without the browser engine the scenes use.
 
